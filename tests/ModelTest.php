@@ -3,10 +3,16 @@
 declare(strict_types=1);
 
 describe('CGAffineTransform', function () {
-    it('holds the six fields', function () {
-        $t = new CGAffineTransform(1, 2, 3, 4, 5, 6);
+    it('is appkit\'s class, taken and answered by both extensions', function () {
+        $draw = RADraw::initWithPathCtmColor(RAPath::init(), new CGAffineTransform(1, 2, 3, 4, 5, 6), red());
+        $t = $draw->ctm();
 
-        expect([$t->a, $t->b, $t->c, $t->d, $t->tx, $t->ty])->toBe([1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+        expect((new ReflectionClass(CGAffineTransform::class))->getExtensionName())->toBe('appkit')
+            ->and($t)->toBeInstanceOf(CGAffineTransform::class)
+            ->and([$t->a, $t->b, $t->c, $t->d, $t->tx, $t->ty])->toBe([1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+
+        $context = CGBitmapContext::create(0, 4, 4, 8, 16, CGColorSpace::createWithName('kCGColorSpaceSRGB'), 8194);
+        $context->concatCTM($t);
     });
 
     it('refuses one with an unset field', function () {

@@ -16,4 +16,5 @@ generated: { by: claude-opus/5.5, at: 2026-11-13T00:00:00Z }
 - Binding is manual retain/release Objective-C; vendored Objective-C++ is ARC, C++17, as upstream.
 - List delegate: appkit's `ObjCDelegate('RASceneListDelegate')`. MINIT references `@protocol(RASceneListDelegate)` so the runtime has it (nothing in the binary adopts it). The view holds it weakly.
 - Update block (`RADrawUpdateBlock`, NS_NOESCAPE): a block calling the PHP callable inline; see [safety](/architecture/safety.md).
+- `CGAffineTransform` is appkit's (`appkit_ce_CGAffineTransform`, since appkit bound Core Graphics drawing). mindbrix registered its own until 2026-12-11; with both loaded the later one replaced the other in the class table and appkit's `CGContext::concatCTM()` refused every object. `mindbrix_resolve_transform_slots()` finds the six float properties by name at MINIT and fails startup if one is missing.
 - No CGPath class: appkit's `CFType::fromPointer()` boxes only CF types it lists, so one could never be produced; `CFType` + TypeID check instead.

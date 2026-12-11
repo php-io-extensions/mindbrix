@@ -40,28 +40,6 @@ enum RABlendMode: int
 }
 
 /**
- * CGAffineTransform, the struct: [a b 0; c d 0; tx ty 1]. appkit has no class for it.
- *
- * @not-serializable
- */
-final class CGAffineTransform
-{
-    public float $a;
-
-    public float $b;
-
-    public float $c;
-
-    public float $d;
-
-    public float $tx;
-
-    public float $ty;
-
-    public function __construct(float $a, float $b, float $c, float $d, float $tx, float $ty) {}
-}
-
-/**
  * @not-serializable
  */
 class RAPaint extends NSObject

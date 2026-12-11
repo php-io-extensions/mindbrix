@@ -27,7 +27,7 @@ Bound: all of `RasterizerAPI.h`[^api-h] and `RasterizerView.h`[^view-h]. Not bou
 | `RAScene extends NSObject` | `init`, `bounds`, `count`, `addDraw`, `addImageCtm`, fill, stroke, text, PDF count/import, SVG import, `updateDrawsInRangeUsingBlock` (12) |
 | `RASceneList extends NSObject` | `init`, `initWithScene`, `bounds`, ctm, clear colour, four flags, `addList`, `addScene`, `addSceneCtmClip` (18) |
 | `RasterizerView extends NSView` | `listDelegate`/`setListDelegate`, `useCG`/`setUseCG` (4); made with appkit's `initWithFrame` |
-| `CGAffineTransform` | final value class `$a $b $c $d $tx $ty` (constructor) |
+| `CGAffineTransform` | appkit's value class `$a $b $c $d $tx $ty`; mindbrix declares none and finds its six property slots by name at startup |
 
 Enums `RACapStyle`, `RAJoinStyle` (`MITER`, `ROUND`, `BEVEL`), `RABlendMode`: int-backed, cases upper case without prefix, values `_Static_assert`-checked.
 

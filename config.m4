@@ -18,6 +18,10 @@ if test "$PHP_MINDBRIX" != "no"; then
   if test ! -f "$mindbrix_appkit_inc/php_appkit_api.h"; then
     AC_MSG_ERROR([mindbrix needs ext-appkit installed first: $mindbrix_appkit_inc/php_appkit_api.h not found])
   fi
+  dnl CGAffineTransform is appkit's class; an appkit from before it bound Core Graphics drawing has none.
+  if ! grep -q "appkit_ce_CGAffineTransform" "$mindbrix_appkit_inc/src/runtime.h" 2>/dev/null; then
+    AC_MSG_ERROR([mindbrix needs an ext-appkit that declares CGAffineTransform: $mindbrix_appkit_inc/src/runtime.h has no appkit_ce_CGAffineTransform; install a newer ext-appkit])
+  fi
 
   dnl The binding (Objective-C, manual retain/release, as appkit and avkit).
   MINDBRIX_SOURCES="src/mindbrix.m src/shaders.m src/RasterizerAPI.m src/RasterizerView.m"

@@ -11,7 +11,7 @@
  *   php tools/sweep.php --one RAPath::dashedCopyWithPhaseLengths:3
  */
 
-const CLASSES = ['CGAffineTransform', 'RAPaint', 'RAPath', 'RADraw', 'RAScene', 'RASceneList', 'RasterizerView'];
+const CLASSES = ['RAPaint', 'RAPath', 'RADraw', 'RAScene', 'RASceneList', 'RasterizerView'];
 const VARIANTS = 5;
 
 function floatArg(int $v): float

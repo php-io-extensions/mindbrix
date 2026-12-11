@@ -8,7 +8,7 @@ okf_version: "0.2"
 
 # API
 
-* [Bindings](api/bindings.md) — 86 methods over RAPaint, RAPath, RADraw, RAScene, RASceneList, RasterizerView; three enums; CGAffineTransform.
+* [Bindings](api/bindings.md) — 86 methods over RAPaint, RAPath, RADraw, RAScene, RASceneList, RasterizerView; three enums; `CGAffineTransform` is appkit's.
 
 # Architecture
 

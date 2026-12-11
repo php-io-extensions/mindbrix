@@ -14,7 +14,7 @@
 #import "RasterizerAPI.h"
 #import "RasterizerView.h"
 
-void mindbrix_register_RasterizerAPI(int module_number);
+zend_result mindbrix_register_RasterizerAPI(int module_number);
 void mindbrix_register_RasterizerView(int module_number);
 
 #endif

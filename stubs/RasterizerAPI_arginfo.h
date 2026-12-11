@@ -1,14 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: a06a16855cfc76c75588427e2f7064dda10716ea */
-
-ZEND_BEGIN_ARG_INFO_EX(arginfo_class_CGAffineTransform___construct, 0, 0, 6)
-	ZEND_ARG_TYPE_INFO(0, a, IS_DOUBLE, 0)
-	ZEND_ARG_TYPE_INFO(0, b, IS_DOUBLE, 0)
-	ZEND_ARG_TYPE_INFO(0, c, IS_DOUBLE, 0)
-	ZEND_ARG_TYPE_INFO(0, d, IS_DOUBLE, 0)
-	ZEND_ARG_TYPE_INFO(0, tx, IS_DOUBLE, 0)
-	ZEND_ARG_TYPE_INFO(0, ty, IS_DOUBLE, 0)
-ZEND_END_ARG_INFO()
+ * Stub hash: 697029a11898bd23b5911218c7ab05ec78457f29 */
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPaint_init, 0, 0, IS_STATIC, 0)
 ZEND_END_ARG_INFO()
@@ -332,7 +323,6 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RASceneList_addSceneCtmCli
 	ZEND_ARG_OBJ_INFO(0, clip, NSRect, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_METHOD(CGAffineTransform, __construct);
 ZEND_METHOD(RAPaint, init);
 ZEND_METHOD(RAPaint, initWithGrayAlpha);
 ZEND_METHOD(RAPaint, initWithHueSaturationValueAlpha);
@@ -414,11 +404,6 @@ ZEND_METHOD(RASceneList, setShowOutlines);
 ZEND_METHOD(RASceneList, addList);
 ZEND_METHOD(RASceneList, addScene);
 ZEND_METHOD(RASceneList, addSceneCtmClip);
-
-static const zend_function_entry class_CGAffineTransform_methods[] = {
-	ZEND_ME(CGAffineTransform, __construct, arginfo_class_CGAffineTransform___construct, ZEND_ACC_PUBLIC)
-	ZEND_FE_END
-};
 
 static const zend_function_entry class_RAPaint_methods[] = {
 	ZEND_ME(RAPaint, init, arginfo_class_RAPaint_init, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
@@ -626,52 +611,6 @@ static zend_class_entry *register_class_RABlendMode(void)
 	zval enum_case_LUMINOSITY_value;
 	ZVAL_LONG(&enum_case_LUMINOSITY_value, 15);
 	zend_enum_add_case_cstr(class_entry, "LUMINOSITY", &enum_case_LUMINOSITY_value);
-
-	return class_entry;
-}
-
-static zend_class_entry *register_class_CGAffineTransform(void)
-{
-	zend_class_entry ce, *class_entry;
-
-	INIT_CLASS_ENTRY(ce, "CGAffineTransform", class_CGAffineTransform_methods);
-	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_NOT_SERIALIZABLE);
-
-	zval property_a_default_value;
-	ZVAL_UNDEF(&property_a_default_value);
-	zend_string *property_a_name = zend_string_init("a", sizeof("a") - 1, 1);
-	zend_declare_typed_property(class_entry, property_a_name, &property_a_default_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_DOUBLE));
-	zend_string_release(property_a_name);
-
-	zval property_b_default_value;
-	ZVAL_UNDEF(&property_b_default_value);
-	zend_string *property_b_name = zend_string_init("b", sizeof("b") - 1, 1);
-	zend_declare_typed_property(class_entry, property_b_name, &property_b_default_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_DOUBLE));
-	zend_string_release(property_b_name);
-
-	zval property_c_default_value;
-	ZVAL_UNDEF(&property_c_default_value);
-	zend_string *property_c_name = zend_string_init("c", sizeof("c") - 1, 1);
-	zend_declare_typed_property(class_entry, property_c_name, &property_c_default_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_DOUBLE));
-	zend_string_release(property_c_name);
-
-	zval property_d_default_value;
-	ZVAL_UNDEF(&property_d_default_value);
-	zend_string *property_d_name = zend_string_init("d", sizeof("d") - 1, 1);
-	zend_declare_typed_property(class_entry, property_d_name, &property_d_default_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_DOUBLE));
-	zend_string_release(property_d_name);
-
-	zval property_tx_default_value;
-	ZVAL_UNDEF(&property_tx_default_value);
-	zend_string *property_tx_name = zend_string_init("tx", sizeof("tx") - 1, 1);
-	zend_declare_typed_property(class_entry, property_tx_name, &property_tx_default_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_DOUBLE));
-	zend_string_release(property_tx_name);
-
-	zval property_ty_default_value;
-	ZVAL_UNDEF(&property_ty_default_value);
-	zend_string *property_ty_name = zend_string_init("ty", sizeof("ty") - 1, 1);
-	zend_declare_typed_property(class_entry, property_ty_name, &property_ty_default_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_DOUBLE));
-	zend_string_release(property_ty_name);
 
 	return class_entry;
 }

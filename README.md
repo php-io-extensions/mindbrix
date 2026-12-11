@@ -45,7 +45,7 @@ echo $view->layer()->className(), "\n";   // RasterizerLayer
 
 - macOS 14 or later with a Metal GPU. Rasterizer renders only through Metal; there is no Linux build.
 - PHP 8.4 or later, NTS or ZTS.
-- [ext-appkit](https://github.com/php-io-extensions/appkit) 0.11.2 or later, installed first: mindbrix compiles against its headers and its classes extend appkit's.
+- [ext-appkit](https://github.com/php-io-extensions/appkit) 0.11.3 or later, installed first; 0.11.3 is the first with the `CGAffineTransform` class (its Core Graphics drawing bindings). mindbrix compiles against its headers, its classes extend appkit's, and `./configure` stops with a message when the class is missing.
 - Xcode Command Line Tools (clang, the macOS SDK). Homebrew's PHP ships `phpize` and `php-config`. No offline Metal compiler is needed: the shaders are compiled at run time by macOS.
 
 ## Installation
@@ -87,6 +87,23 @@ Version => 0.11.0
 mindbrix/Rasterizer => 58ffc36 + curve-subdivision patch
 ```
 
+## The vendored Rasterizer is modified on purpose
+
+`lib/Rasterizer` is not this project's code. It is [mindbrix/Rasterizer](https://github.com/mindbrix/Rasterizer), copied in at commit `58ffc36` of its `fixes` branch and compiled into `mindbrix.so`, so the binding and the library it binds are always one build. This copy differs from upstream in two deliberate ways:
+
+- **One source edit.** Seven lines in `lib/Rasterizer/Package/Sources/RasterizerCpp/include/Rasterizer.hpp` change `GeometryWriter::Cubic` and `GeometryWriter::Quadratic`. Upstream counts curve subdivisions in a float and loops until the count reaches zero; a non-finite count never does, so the process hangs and grows until it is killed. Here such a count becomes 1 and the curve is drawn as one piece. The fix has been offered upstream ([`UPSTREAM-PR.md`](UPSTREAM-PR.md)).
+- **One call rewritten at compile time.** No file is edited for this. `src/prelude.h` is force-included into `RasterizerLayer.mm` and turns its `newDefaultLibrary` call into `newLibraryWithSource:` over the shader source in `src/shaders.inc`, because PHP has no app bundle holding a compiled Metal library.
+
+### For agents that sync upstream into this repository
+
+- **Never copy upstream's `Rasterizer.hpp` over this one.** It is the one file under `lib/Rasterizer` that must not be taken as upstream ships it.
+- **Merge upstream's changes into it and keep the patch.** The rest of Rasterizer includes this header, so leaving it stale breaks the build once upstream changes it. The patch is the three places that name `kMaxCount`: its declaration in `GeometryWriter`, and one `if (!(count <= kMaxCount)) count = 1.f;` in each of `Quadratic` and `Cubic`.
+- **If the patch no longer applies, stop and report.** Do not drop it and do not guess a new form.
+- **Drop the patch only when upstream carries the fix itself**, and then update `PHP_MINDBRIX_RASTERIZER_COMMIT` in `php_mindbrix.h` so it no longer says `+ curve-subdivision patch`.
+- **Every other file under `lib/Rasterizer` is taken from upstream unchanged.** After any sync, run `php tools/shaders.php` to regenerate `src/shaders.inc`; `tests/ShadersTest.php` fails while it is stale.
+
+Nothing else in `lib/Rasterizer` is changed, and nothing else should be. `php --ri mindbrix` reports the commit and the patch together. Details are in [`.okf/architecture/safety.md`](.okf/architecture/safety.md) and [`.okf/architecture/shaders.md`](.okf/architecture/shaders.md).
+
 ## API
 
 Every class, selector and enum in Rasterizer's public headers (`RasterizerAPI.h`, `RasterizerView.h`): `RAPaint`, `RAPath`, `RADraw`, `RAScene`, `RASceneList`, `RasterizerView`, `RACapStyle`, `RAJoinStyle`, `RABlendMode`. The C++ core is not public API and is not bound. See [`stubs/`](stubs) for every signature.
@@ -95,7 +112,7 @@ Every class, selector and enum in Rasterizer's public headers (`RasterizerAPI.h`
 
 - **Names.** One method per selector, its keywords joined in camelCase: `addStroke:ctm:color:width:capStyle:joinStyle:clip:clipPath:blendMode:` is `addStrokeCtmColorWidthCapStyleJoinStyleClipClipPathBlendMode()`, `moveTo:y:` is `moveToY()`. `init…` selectors are static and return the class they are called on; `init()` is the plain `-init` each class is made with. Properties are a getter named as the property and a `set…` setter.
 - **Objects.** Every class is an ext-appkit object (`RAScene extends NSObject`, `RasterizerView extends NSView`): one PHP object per native object, retained while PHP holds it, with appkit's `pointer()` and `fromPointer()`.
-- **Values.** `CGRect` is appkit's `NSRect`, `CGPoint` is `NSPoint`, plus appkit's `NSRange`, `NSURL`, `NSAttributedString`, `CGColor` and `CGImage`. `CGAffineTransform` is mindbrix's own value class (`$a $b $c $d $tx $ty`). A `CGPathRef` or `CGMutablePathRef` (`RAPath::addCGPath()`, `RAPath::writeToCGPath()`, `RAPath::initWithCGPath()`) is taken as appkit's `CFType` (from `CFType::fromPointer()`) and must be a CGPath. `NSArray<RAPaint *>` is a PHP list of `RAPaint`; `NSArray<NSNumber *>` a list of ints and floats. A draw's `width` is 0 to fill, less than 0 for a device-space width, greater than 0 for a user-space width.
+- **Values.** `CGRect` is appkit's `NSRect`, `CGPoint` is `NSPoint`, plus appkit's `NSRange`, `NSURL`, `NSAttributedString`, `CGColor`, `CGImage` and `CGAffineTransform` (`$a $b $c $d $tx $ty`). A `CGPathRef` or `CGMutablePathRef` (`RAPath::addCGPath()`, `RAPath::writeToCGPath()`, `RAPath::initWithCGPath()`) is taken as appkit's `CFType` (from `CFType::fromPointer()`) and must be a CGPath. `NSArray<RAPaint *>` is a PHP list of `RAPaint`; `NSArray<NSNumber *>` a list of ints and floats. A draw's `width` is 0 to fill, less than 0 for a device-space width, greater than 0 for a user-space width.
 - **Enums** are int-backed PHP enums named after the Objective-C enum, cases upper case without the prefix: `kCapRound` is `RACapStyle::ROUND`, `kJoinBevel` is `RAJoinStyle::BEVEL`, `kRABlendColorDodge` is `RABlendMode::COLOR_DODGE`.
 - **Clips.** `CGRectNull`, an empty rect or `CGRectInfinite` clips nothing; `new NSRect(INF, INF, 0, 0)` is `CGRectNull`.
 - **Bounds.** Rasterizer computes a path's bounds when a scene validates it, so `RAPath::bounds()` is an empty box until the path has been added to a scene.

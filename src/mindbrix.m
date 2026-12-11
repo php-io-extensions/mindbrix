@@ -7,7 +7,9 @@ PHP_MINIT_FUNCTION(mindbrix)
 	 * protocol in the Objective-C runtime for appkit's ObjCDelegate to find by name. */
 	(void) @protocol(RASceneListDelegate);
 
-	mindbrix_register_RasterizerAPI(module_number);
+	if (mindbrix_register_RasterizerAPI(module_number) == FAILURE) {
+		return FAILURE;
+	}
 	mindbrix_register_RasterizerView(module_number);
 	return SUCCESS;
 }

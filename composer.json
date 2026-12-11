@@ -19,7 +19,7 @@
     ],
     "require": {
         "php": ">=8.4",
-        "ext-appkit": "^0.11.2"
+        "ext-appkit": "^0.11.3"
     },
     "require-dev": {
         "pestphp/pest": "^4.0"

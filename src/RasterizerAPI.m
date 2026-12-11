@@ -12,21 +12,47 @@ _Static_assert(kRABlendNormal == 0 && kRABlendMultiply == 1 && kRABlendScreen ==
 zend_class_entry *mindbrix_ce_RACapStyle;
 zend_class_entry *mindbrix_ce_RAJoinStyle;
 zend_class_entry *mindbrix_ce_RABlendMode;
-zend_class_entry *mindbrix_ce_CGAffineTransform;
 zend_class_entry *mindbrix_ce_RAPaint;
 zend_class_entry *mindbrix_ce_RAPath;
 zend_class_entry *mindbrix_ce_RADraw;
 zend_class_entry *mindbrix_ce_RAScene;
 zend_class_entry *mindbrix_ce_RASceneList;
 
+/* Property slots of appkit's CGAffineTransform, in the order a b c d tx ty; found by name at startup. */
+static uint32_t mindbrix_transform_slot[6];
+
 #define THIS_ID APPKIT_ID(Z_OBJ_P(ZEND_THIS))
 
-void mindbrix_register_RasterizerAPI(int module_number)
+/*
+ * CGAffineTransform is appkit's class. Its six float properties are found by name, so this holds
+ * whatever order appkit declares them in; a missing or untyped one fails the module's startup.
+ */
+static zend_result mindbrix_resolve_transform_slots(void)
 {
+	static const char *names[6] = {"a", "b", "c", "d", "tx", "ty"};
+
+	for (int i = 0; i < 6; i++) {
+		zend_property_info *info = zend_hash_str_find_ptr(&appkit_ce_CGAffineTransform->properties_info, names[i], strlen(names[i]));
+
+		if (info == NULL || (info->flags & ZEND_ACC_STATIC) || !ZEND_TYPE_IS_ONLY_MASK(info->type)
+			|| ZEND_TYPE_PURE_MASK(info->type) != MAY_BE_DOUBLE) {
+			php_error_docref(NULL, E_CORE_WARNING, "appkit's CGAffineTransform has no float property $%s; mindbrix needs an ext-appkit that declares it", names[i]);
+			return FAILURE;
+		}
+		mindbrix_transform_slot[i] = (uint32_t) OBJ_PROP_TO_NUM(info->offset);
+	}
+	return SUCCESS;
+}
+
+zend_result mindbrix_register_RasterizerAPI(int module_number)
+{
+	if (mindbrix_resolve_transform_slots() == FAILURE) {
+		return FAILURE;
+	}
+
 	mindbrix_ce_RACapStyle = register_class_RACapStyle();
 	mindbrix_ce_RAJoinStyle = register_class_RAJoinStyle();
 	mindbrix_ce_RABlendMode = register_class_RABlendMode();
-	mindbrix_ce_CGAffineTransform = register_class_CGAffineTransform();
 
 	mindbrix_ce_RAPaint = register_class_RAPaint(appkit_ce_NSObject);
 	appkit_object_setup(mindbrix_ce_RAPaint);
@@ -47,17 +73,19 @@ void mindbrix_register_RasterizerAPI(int module_number)
 	mindbrix_ce_RASceneList = register_class_RASceneList(appkit_ce_NSObject);
 	appkit_object_setup(mindbrix_ce_RASceneList);
 	appkit_map_objc_class("RASceneList", mindbrix_ce_RASceneList);
+
+	return SUCCESS;
 }
 
 /* ---- values ---------------------------------------------------------------------------- */
 
-/* CGAffineTransform from the value class: properties 0..5 = a b c d tx ty. ValueError for an unset one. */
+/* CGAffineTransform from appkit's value class. ValueError for an unset or non-finite property. */
 static bool mindbrix_transform_from(zend_object *obj, uint32_t arg_num, CGAffineTransform *out)
 {
 	double v[6];
 
 	for (int i = 0; i < 6; i++) {
-		zval *prop = OBJ_PROP_NUM(obj, i);
+		zval *prop = OBJ_PROP_NUM(obj, mindbrix_transform_slot[i]);
 
 		if (Z_TYPE_P(prop) != IS_DOUBLE) {
 			zend_argument_value_error(arg_num, "must have every property initialized");
@@ -77,7 +105,7 @@ static bool mindbrix_transform_from(zend_object *obj, uint32_t arg_num, CGAffine
  * Geometry Rasterizer subdivides must be finite. Its curve writers count subdivisions in a float
  * (GeometryWriter::Cubic and ::Quadratic, looping while (--count)); INF or NaN geometry makes a
  * count that never reaches 0, so the display drawing it never returns and memory grows until the
- * process is killed. lib/Rasterizer carries a fix for the loop (design spec, "Curve subdivision");
+ * process is killed. lib/Rasterizer carries a fix for the loop (.okf/architecture/safety.md, "Curve subdivision");
  * the binding also refuses non-finite geometry, so it holds against an unpatched Rasterizer.
  * Clip rects are not checked: CGRectNull (infinite origin) is how a caller asks for no clip.
  */
@@ -101,13 +129,12 @@ static bool mindbrix_finite_rect(uint32_t arg_num, NSRect r)
 
 static void mindbrix_return_transform(zval *rv, CGAffineTransform t)
 {
-	object_init_ex(rv, mindbrix_ce_CGAffineTransform);
-	ZVAL_DOUBLE(OBJ_PROP_NUM(Z_OBJ_P(rv), 0), t.a);
-	ZVAL_DOUBLE(OBJ_PROP_NUM(Z_OBJ_P(rv), 1), t.b);
-	ZVAL_DOUBLE(OBJ_PROP_NUM(Z_OBJ_P(rv), 2), t.c);
-	ZVAL_DOUBLE(OBJ_PROP_NUM(Z_OBJ_P(rv), 3), t.d);
-	ZVAL_DOUBLE(OBJ_PROP_NUM(Z_OBJ_P(rv), 4), t.tx);
-	ZVAL_DOUBLE(OBJ_PROP_NUM(Z_OBJ_P(rv), 5), t.ty);
+	const double v[6] = {t.a, t.b, t.c, t.d, t.tx, t.ty};
+
+	object_init_ex(rv, appkit_ce_CGAffineTransform);
+	for (int i = 0; i < 6; i++) {
+		ZVAL_DOUBLE(OBJ_PROP_NUM(Z_OBJ_P(rv), mindbrix_transform_slot[i]), v[i]);
+	}
 }
 
 /* NSArray<NSNumber *> from a PHP array of ints and floats (autoreleased); nil with a TypeError for anything else. */
@@ -141,29 +168,6 @@ static CGPathRef mindbrix_cgpath_from(zend_object *obj, uint32_t arg_num)
 		return NULL;
 	}
 	return (CGPathRef) ref;
-}
-
-/* ---- CGAffineTransform ----------------------------------------------------------------- */
-
-ZEND_METHOD(CGAffineTransform, __construct)
-{
-	double a, b, c, d, tx, ty;
-
-	ZEND_PARSE_PARAMETERS_START(6, 6)
-		Z_PARAM_DOUBLE(a)
-		Z_PARAM_DOUBLE(b)
-		Z_PARAM_DOUBLE(c)
-		Z_PARAM_DOUBLE(d)
-		Z_PARAM_DOUBLE(tx)
-		Z_PARAM_DOUBLE(ty)
-	ZEND_PARSE_PARAMETERS_END();
-
-	ZVAL_DOUBLE(OBJ_PROP_NUM(Z_OBJ_P(ZEND_THIS), 0), a);
-	ZVAL_DOUBLE(OBJ_PROP_NUM(Z_OBJ_P(ZEND_THIS), 1), b);
-	ZVAL_DOUBLE(OBJ_PROP_NUM(Z_OBJ_P(ZEND_THIS), 2), c);
-	ZVAL_DOUBLE(OBJ_PROP_NUM(Z_OBJ_P(ZEND_THIS), 3), d);
-	ZVAL_DOUBLE(OBJ_PROP_NUM(Z_OBJ_P(ZEND_THIS), 4), tx);
-	ZVAL_DOUBLE(OBJ_PROP_NUM(Z_OBJ_P(ZEND_THIS), 5), ty);
 }
 
 /* ---- RAPaint --------------------------------------------------------------------------- */
@@ -645,7 +649,7 @@ ZEND_METHOD(RADraw, initWithPathCtmColor)
 
 	ZEND_PARSE_PARAMETERS_START(3, 3)
 		Z_PARAM_OBJ_OF_CLASS(path, mindbrix_ce_RAPath)
-		Z_PARAM_OBJ_OF_CLASS(ctm, mindbrix_ce_CGAffineTransform)
+		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
 		Z_PARAM_OBJ_OF_CLASS(color, mindbrix_ce_RAPaint)
 	ZEND_PARSE_PARAMETERS_END();
 	if (!mindbrix_transform_from(ctm, 2, &t)) {
@@ -696,7 +700,7 @@ ZEND_METHOD(RADraw, setCtm)
 	CGAffineTransform t;
 
 	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(ctm, mindbrix_ce_CGAffineTransform)
+		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
 	ZEND_PARSE_PARAMETERS_END();
 	if (!mindbrix_transform_from(ctm, 1, &t)) {
 		RETURN_THROWS();
@@ -985,7 +989,7 @@ ZEND_METHOD(RAScene, addImageCtm)
 
 	ZEND_PARSE_PARAMETERS_START(2, 2)
 		Z_PARAM_OBJ_OF_CLASS(image, mindbrix_ce_RAPaint)
-		Z_PARAM_OBJ_OF_CLASS(ctm, mindbrix_ce_CGAffineTransform)
+		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
 	ZEND_PARSE_PARAMETERS_END();
 	if (!mindbrix_transform_from(ctm, 2, &t)) {
 		RETURN_THROWS();
@@ -1005,7 +1009,7 @@ ZEND_METHOD(RAScene, addFillCtmColorEvenOddClipClipPathBlendMode)
 
 	ZEND_PARSE_PARAMETERS_START(7, 7)
 		Z_PARAM_OBJ_OF_CLASS(path, mindbrix_ce_RAPath)
-		Z_PARAM_OBJ_OF_CLASS(ctm, mindbrix_ce_CGAffineTransform)
+		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
 		Z_PARAM_OBJ_OF_CLASS(color, mindbrix_ce_RAPaint)
 		Z_PARAM_BOOL(evenOdd)
 		Z_PARAM_OBJ_OF_CLASS(clip, appkit_ce_NSRect)
@@ -1036,7 +1040,7 @@ ZEND_METHOD(RAScene, addStrokeCtmColorWidthCapStyleJoinStyleClipClipPathBlendMod
 
 	ZEND_PARSE_PARAMETERS_START(9, 9)
 		Z_PARAM_OBJ_OF_CLASS(path, mindbrix_ce_RAPath)
-		Z_PARAM_OBJ_OF_CLASS(ctm, mindbrix_ce_CGAffineTransform)
+		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
 		Z_PARAM_OBJ_OF_CLASS(color, mindbrix_ce_RAPaint)
 		Z_PARAM_DOUBLE(width)
 		Z_PARAM_OBJ_OF_CLASS(capStyle, mindbrix_ce_RACapStyle)
@@ -1071,7 +1075,7 @@ ZEND_METHOD(RAScene, addTextInRectCtmClip)
 	ZEND_PARSE_PARAMETERS_START(4, 4)
 		Z_PARAM_OBJ_OF_CLASS(string, appkit_ce_NSAttributedString)
 		Z_PARAM_OBJ_OF_CLASS(rect, appkit_ce_NSRect)
-		Z_PARAM_OBJ_OF_CLASS(ctm, mindbrix_ce_CGAffineTransform)
+		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
 		Z_PARAM_OBJ_OF_CLASS(clip, appkit_ce_NSRect)
 	ZEND_PARSE_PARAMETERS_END();
 	if (!appkit_rect_from(rect, 2, &r) || !mindbrix_transform_from(ctm, 3, &t) || !appkit_rect_from(clip, 4, &c)) {
@@ -1239,7 +1243,7 @@ ZEND_METHOD(RASceneList, setCtm)
 	CGAffineTransform t;
 
 	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(ctm, mindbrix_ce_CGAffineTransform)
+		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
 	ZEND_PARSE_PARAMETERS_END();
 	if (!mindbrix_transform_from(ctm, 1, &t)) {
 		RETURN_THROWS();
@@ -1394,7 +1398,7 @@ ZEND_METHOD(RASceneList, addSceneCtmClip)
 
 	ZEND_PARSE_PARAMETERS_START(3, 3)
 		Z_PARAM_OBJ_OF_CLASS(scene, mindbrix_ce_RAScene)
-		Z_PARAM_OBJ_OF_CLASS(ctm, mindbrix_ce_CGAffineTransform)
+		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
 		Z_PARAM_OBJ_OF_CLASS(clip, appkit_ce_NSRect)
 	ZEND_PARSE_PARAMETERS_END();
 	if (!mindbrix_transform_from(ctm, 2, &t) || !appkit_rect_from(clip, 3, &r)) {
