@@ -9,6 +9,7 @@ _Static_assert(kRABlendNormal == 0 && kRABlendMultiply == 1 && kRABlendScreen ==
 	&& kRABlendHue == 12 && kRABlendSaturation == 13 && kRABlendColor == 14 && kRABlendLuminosity == 15,
 	"RABlendMode values moved");
 
+zend_class_entry *mindbrix_ce_MindbrixException;
 zend_class_entry *mindbrix_ce_RACapStyle;
 zend_class_entry *mindbrix_ce_RAJoinStyle;
 zend_class_entry *mindbrix_ce_RABlendMode;
@@ -18,124 +19,33 @@ zend_class_entry *mindbrix_ce_RADraw;
 zend_class_entry *mindbrix_ce_RAScene;
 zend_class_entry *mindbrix_ce_RASceneList;
 
-/* Property slots of appkit's CGAffineTransform, in the order a b c d tx ty; found by name at startup. */
-static uint32_t mindbrix_transform_slot[6];
-
-#define THIS_ID APPKIT_ID(Z_OBJ_P(ZEND_THIS))
-
-/*
- * CGAffineTransform is appkit's class. Its six float properties are found by name, so this holds
- * whatever order appkit declares them in; a missing or untyped one fails the module's startup.
- */
-static zend_result mindbrix_resolve_transform_slots(void)
+zend_result mindbrix_register_RasterizerAPI(void)
 {
-	static const char *names[6] = {"a", "b", "c", "d", "tx", "ty"};
-
-	for (int i = 0; i < 6; i++) {
-		zend_property_info *info = zend_hash_str_find_ptr(&appkit_ce_CGAffineTransform->properties_info, names[i], strlen(names[i]));
-
-		if (info == NULL || (info->flags & ZEND_ACC_STATIC) || !ZEND_TYPE_IS_ONLY_MASK(info->type)
-			|| ZEND_TYPE_PURE_MASK(info->type) != MAY_BE_DOUBLE) {
-			php_error_docref(NULL, E_CORE_WARNING, "appkit's CGAffineTransform has no float property $%s; mindbrix needs an ext-appkit that declares it", names[i]);
-			return FAILURE;
-		}
-		mindbrix_transform_slot[i] = (uint32_t) OBJ_PROP_TO_NUM(info->offset);
-	}
-	return SUCCESS;
-}
-
-zend_result mindbrix_register_RasterizerAPI(int module_number)
-{
-	if (mindbrix_resolve_transform_slots() == FAILURE) {
-		return FAILURE;
-	}
+	mindbrix_ce_MindbrixException = register_class_MindbrixException(spl_ce_RuntimeException);
 
 	mindbrix_ce_RACapStyle = register_class_RACapStyle();
 	mindbrix_ce_RAJoinStyle = register_class_RAJoinStyle();
 	mindbrix_ce_RABlendMode = register_class_RABlendMode();
 
-	mindbrix_ce_RAPaint = register_class_RAPaint(appkit_ce_NSObject);
-	appkit_object_setup(mindbrix_ce_RAPaint);
-	appkit_map_objc_class("RAPaint", mindbrix_ce_RAPaint);
+	mindbrix_ce_RAPaint = register_class_RAPaint();
+	mindbrix_object_setup(mindbrix_ce_RAPaint);
 
-	mindbrix_ce_RAPath = register_class_RAPath(appkit_ce_NSObject);
-	appkit_object_setup(mindbrix_ce_RAPath);
-	appkit_map_objc_class("RAPath", mindbrix_ce_RAPath);
+	mindbrix_ce_RAPath = register_class_RAPath();
+	mindbrix_object_setup(mindbrix_ce_RAPath);
 
-	mindbrix_ce_RADraw = register_class_RADraw(appkit_ce_NSObject);
-	appkit_object_setup(mindbrix_ce_RADraw);
-	appkit_map_objc_class("RADraw", mindbrix_ce_RADraw);
+	mindbrix_ce_RADraw = register_class_RADraw();
+	mindbrix_object_setup(mindbrix_ce_RADraw);
 
-	mindbrix_ce_RAScene = register_class_RAScene(appkit_ce_NSObject);
-	appkit_object_setup(mindbrix_ce_RAScene);
-	appkit_map_objc_class("RAScene", mindbrix_ce_RAScene);
+	mindbrix_ce_RAScene = register_class_RAScene();
+	mindbrix_object_setup(mindbrix_ce_RAScene);
 
-	mindbrix_ce_RASceneList = register_class_RASceneList(appkit_ce_NSObject);
-	appkit_object_setup(mindbrix_ce_RASceneList);
-	appkit_map_objc_class("RASceneList", mindbrix_ce_RASceneList);
+	mindbrix_ce_RASceneList = register_class_RASceneList();
+	mindbrix_object_setup(mindbrix_ce_RASceneList);
 
 	return SUCCESS;
 }
 
 /* ---- values ---------------------------------------------------------------------------- */
-
-/* CGAffineTransform from appkit's value class. ValueError for an unset or non-finite property. */
-static bool mindbrix_transform_from(zend_object *obj, uint32_t arg_num, CGAffineTransform *out)
-{
-	double v[6];
-
-	for (int i = 0; i < 6; i++) {
-		zval *prop = OBJ_PROP_NUM(obj, mindbrix_transform_slot[i]);
-
-		if (Z_TYPE_P(prop) != IS_DOUBLE) {
-			zend_argument_value_error(arg_num, "must have every property initialized");
-			return false;
-		}
-		v[i] = Z_DVAL_P(prop);
-		if (!isfinite(v[i])) {
-			zend_argument_value_error(arg_num, "must have finite properties");
-			return false;
-		}
-	}
-	*out = CGAffineTransformMake(v[0], v[1], v[2], v[3], v[4], v[5]);
-	return true;
-}
-
-/*
- * Geometry Rasterizer subdivides must be finite. Its curve writers count subdivisions in a float
- * (GeometryWriter::Cubic and ::Quadratic, looping while (--count)); INF or NaN geometry makes a
- * count that never reaches 0, so the display drawing it never returns and memory grows until the
- * process is killed. lib/Rasterizer carries a fix for the loop (.okf/architecture/safety.md, "Curve subdivision");
- * the binding also refuses non-finite geometry, so it holds against an unpatched Rasterizer.
- * Clip rects are not checked: CGRectNull (infinite origin) is how a caller asks for no clip.
- */
-static bool mindbrix_finite(uint32_t arg_num, double v)
-{
-	if (isfinite(v)) {
-		return true;
-	}
-	zend_argument_value_error(arg_num, "must be finite");
-	return false;
-}
-
-static bool mindbrix_finite_rect(uint32_t arg_num, NSRect r)
-{
-	if (isfinite(r.origin.x) && isfinite(r.origin.y) && isfinite(r.size.width) && isfinite(r.size.height)) {
-		return true;
-	}
-	zend_argument_value_error(arg_num, "must have finite properties");
-	return false;
-}
-
-static void mindbrix_return_transform(zval *rv, CGAffineTransform t)
-{
-	const double v[6] = {t.a, t.b, t.c, t.d, t.tx, t.ty};
-
-	object_init_ex(rv, appkit_ce_CGAffineTransform);
-	for (int i = 0; i < 6; i++) {
-		ZVAL_DOUBLE(OBJ_PROP_NUM(Z_OBJ_P(rv), mindbrix_transform_slot[i]), v[i]);
-	}
-}
 
 /* NSArray<NSNumber *> from a PHP array of ints and floats (autoreleased); nil with a TypeError for anything else. */
 static NSArray *mindbrix_number_array(HashTable *ht, uint32_t arg_num)
@@ -158,29 +68,61 @@ static NSArray *mindbrix_number_array(HashTable *ht, uint32_t arg_num)
 	return numbers;
 }
 
-/* The CGPathRef a CFType wraps; NULL with a TypeError when it wraps another CF type. */
-static CGPathRef mindbrix_cgpath_from(zend_object *obj, uint32_t arg_num)
+/* The NSURL of a URL string; nil with a ValueError when NSURL cannot read it
+ * or it has no path, since Rasterizer opens url.path.UTF8String. */
+static NSURL *mindbrix_url_from(zend_string *url, uint32_t arg_num)
 {
-	CFTypeRef ref = APPKIT_CF(obj);
+	NSString *string = [[[NSString alloc] initWithBytes:ZSTR_VAL(url) length:ZSTR_LEN(url) encoding:NSUTF8StringEncoding] autorelease];
+	NSURL *made = string != nil ? [NSURL URLWithString:string] : nil;
 
-	if (ref == NULL || CFGetTypeID(ref) != CGPathGetTypeID()) {
-		zend_argument_type_error(arg_num, "must wrap a CGPathRef");
-		return NULL;
+	if (made == nil || made.path.length == 0) {
+		zend_argument_value_error(arg_num, "must be a URL NSURL can read");
+		return nil;
 	}
-	return (CGPathRef) ref;
+	return made;
 }
 
+static bool mindbrix_finite_each(uint32_t first_arg, const double *v, int count)
+{
+	for (int i = 0; i < count; i++) {
+		if (!mindbrix_finite(first_arg + (uint32_t) i, v[i])) {
+			return false;
+		}
+	}
+	return true;
+}
+
+#define MINDBRIX_PARAM_TRANSFORM(t) \
+	Z_PARAM_DOUBLE(t[0]) Z_PARAM_DOUBLE(t[1]) Z_PARAM_DOUBLE(t[2]) Z_PARAM_DOUBLE(t[3]) Z_PARAM_DOUBLE(t[4]) Z_PARAM_DOUBLE(t[5])
+#define MINDBRIX_PARAM_RECT(r) \
+	Z_PARAM_DOUBLE(r[0]) Z_PARAM_DOUBLE(r[1]) Z_PARAM_DOUBLE(r[2]) Z_PARAM_DOUBLE(r[3])
+#define MINDBRIX_TRANSFORM(t) CGAffineTransformMake(t[0], t[1], t[2], t[3], t[4], t[5])
+#define MINDBRIX_RECT(r) CGRectMake(r[0], r[1], r[2], r[3])
+
 /* ---- RAPaint --------------------------------------------------------------------------- */
+
+ZEND_METHOD(RAPaint, __construct)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+}
+
+ZEND_METHOD(RAPaint, pointer)
+{
+	mindbrix_pointer(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
+
+ZEND_METHOD(RAPaint, fromPointer)
+{
+	mindbrix_from_pointer(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
 
 ZEND_METHOD(RAPaint, init)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		RAPaint *made = [[CALLED alloc] init];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RAPaint alloc] init], zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPaint, initWithGrayAlpha)
@@ -192,11 +134,9 @@ ZEND_METHOD(RAPaint, initWithGrayAlpha)
 		Z_PARAM_DOUBLE(alpha)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		RAPaint *made = [[CALLED alloc] initWithGray:gray alpha:alpha];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RAPaint alloc] initWithGray:gray alpha:alpha], zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPaint, initWithHueSaturationValueAlpha)
@@ -210,11 +150,9 @@ ZEND_METHOD(RAPaint, initWithHueSaturationValueAlpha)
 		Z_PARAM_DOUBLE(alpha)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		RAPaint *made = [[CALLED alloc] initWithHue:hue saturation:saturation value:value alpha:alpha];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RAPaint alloc] initWithHue:hue saturation:saturation value:value alpha:alpha], zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPaint, initWithRedGreenBlueAlpha)
@@ -228,46 +166,44 @@ ZEND_METHOD(RAPaint, initWithRedGreenBlueAlpha)
 		Z_PARAM_DOUBLE(alpha)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		RAPaint *made = [[CALLED alloc] initWithRed:red green:green blue:blue alpha:alpha];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RAPaint alloc] initWithRed:red green:green blue:blue alpha:alpha], zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPaint, initWithCGColor)
 {
-	zend_object *color;
+	zend_long address;
 
 	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(color, appkit_ce_CGColor)
+		Z_PARAM_LONG(address)
 	ZEND_PARSE_PARAMETERS_END();
+	CGColorRef color = (CGColorRef) mindbrix_cf_from_address(address, CGColorGetTypeID(), "CGColorRef", 1);
+	if (color == NULL) {
+		RETURN_THROWS();
+	}
 
-	APPKIT_BEGIN
-		RAPaint *made = [[CALLED alloc] initWithCGColor:(CGColorRef) APPKIT_CF(color)];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RAPaint alloc] initWithCGColor:color], zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPaint, initLinearLocationsStartEnd)
 {
 	HashTable *colors, *locations;
-	zend_object *start, *end;
-	NSPoint s, e;
+	double sx, sy, ex, ey;
 
-	ZEND_PARSE_PARAMETERS_START(4, 4)
+	ZEND_PARSE_PARAMETERS_START(6, 6)
 		Z_PARAM_ARRAY_HT(colors)
 		Z_PARAM_ARRAY_HT(locations)
-		Z_PARAM_OBJ_OF_CLASS(start, appkit_ce_NSPoint)
-		Z_PARAM_OBJ_OF_CLASS(end, appkit_ce_NSPoint)
+		Z_PARAM_DOUBLE(sx)
+		Z_PARAM_DOUBLE(sy)
+		Z_PARAM_DOUBLE(ex)
+		Z_PARAM_DOUBLE(ey)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!appkit_point_from(start, 3, &s) || !appkit_point_from(end, 4, &e)) {
-		RETURN_THROWS();
-	}
 
-	APPKIT_BEGIN
-		NSArray *paints = appkit_object_array(colors, mindbrix_ce_RAPaint, 1);
+	MINDBRIX_BEGIN
+		NSArray *paints = mindbrix_object_array(colors, mindbrix_ce_RAPaint, 1);
 		if (paints == nil) {
 			RETURN_THROWS();
 		}
@@ -275,31 +211,26 @@ ZEND_METHOD(RAPaint, initLinearLocationsStartEnd)
 		if (numbers == nil) {
 			RETURN_THROWS();
 		}
-		RAPaint *made = [[CALLED alloc] initLinear:paints locations:numbers start:s end:e];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+		mindbrix_box_owned(return_value, [[RAPaint alloc] initLinear:paints locations:numbers start:CGPointMake(sx, sy) end:CGPointMake(ex, ey)],
+			zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPaint, initRadialLocationsCenterRadius)
 {
 	HashTable *colors, *locations;
-	zend_object *center;
-	double radius;
-	NSPoint c;
+	double cx, cy, radius;
 
-	ZEND_PARSE_PARAMETERS_START(4, 4)
+	ZEND_PARSE_PARAMETERS_START(5, 5)
 		Z_PARAM_ARRAY_HT(colors)
 		Z_PARAM_ARRAY_HT(locations)
-		Z_PARAM_OBJ_OF_CLASS(center, appkit_ce_NSPoint)
+		Z_PARAM_DOUBLE(cx)
+		Z_PARAM_DOUBLE(cy)
 		Z_PARAM_DOUBLE(radius)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!appkit_point_from(center, 3, &c)) {
-		RETURN_THROWS();
-	}
 
-	APPKIT_BEGIN
-		NSArray *paints = appkit_object_array(colors, mindbrix_ce_RAPaint, 1);
+	MINDBRIX_BEGIN
+		NSArray *paints = mindbrix_object_array(colors, mindbrix_ce_RAPaint, 1);
 		if (paints == nil) {
 			RETURN_THROWS();
 		}
@@ -307,126 +238,129 @@ ZEND_METHOD(RAPaint, initRadialLocationsCenterRadius)
 		if (numbers == nil) {
 			RETURN_THROWS();
 		}
-		RAPaint *made = [[CALLED alloc] initRadial:paints locations:numbers center:c radius:radius];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+		mindbrix_box_owned(return_value, [[RAPaint alloc] initRadial:paints locations:numbers center:CGPointMake(cx, cy) radius:radius],
+			zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPaint, initWithCGImage)
 {
-	zend_object *image;
+	zend_long address;
 
 	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(image, appkit_ce_CGImage)
+		Z_PARAM_LONG(address)
 	ZEND_PARSE_PARAMETERS_END();
+	CGImageRef image = (CGImageRef) mindbrix_cf_from_address(address, CGImageGetTypeID(), "CGImageRef", 1);
+	if (image == NULL) {
+		RETURN_THROWS();
+	}
 
-	APPKIT_BEGIN
-		RAPaint *made = [[CALLED alloc] initWithCGImage:(CGImageRef) APPKIT_CF(image)];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RAPaint alloc] initWithCGImage:image], zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 /* ---- RAPath ---------------------------------------------------------------------------- */
+
+ZEND_METHOD(RAPath, __construct)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+}
+
+ZEND_METHOD(RAPath, pointer)
+{
+	mindbrix_pointer(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
+
+ZEND_METHOD(RAPath, fromPointer)
+{
+	mindbrix_from_pointer(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
 
 ZEND_METHOD(RAPath, init)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		RAPath *made = [[CALLED alloc] init];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RAPath alloc] init], zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, bounds)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		appkit_return_rect(return_value, [(RAPath *) THIS_ID bounds]);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_return_rect(return_value, [(RAPath *) THIS_ID bounds]);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, initWithCGPath)
 {
-	zend_object *path;
+	zend_long address;
 
 	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(path, appkit_ce_CFType)
+		Z_PARAM_LONG(address)
 	ZEND_PARSE_PARAMETERS_END();
-	CGPathRef cg = mindbrix_cgpath_from(path, 1);
+	CGPathRef cg = (CGPathRef) mindbrix_cf_from_address(address, CGPathGetTypeID(), "CGPathRef", 1);
 	if (cg == NULL) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		RAPath *made = [[CALLED alloc] initWithCGPath:cg];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RAPath alloc] initWithCGPath:cg], zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, initWithRect)
 {
-	zend_object *rect;
-	NSRect r;
+	double r[4];
 
-	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(rect, appkit_ce_NSRect)
+	ZEND_PARSE_PARAMETERS_START(4, 4)
+		MINDBRIX_PARAM_RECT(r)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!appkit_rect_from(rect, 1, &r) || !mindbrix_finite_rect(1, r)) {
+	if (!mindbrix_finite_each(1, r, 4)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		RAPath *made = [[CALLED alloc] initWithRect:r];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RAPath alloc] initWithRect:MINDBRIX_RECT(r)], zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, initWithEllipse)
 {
-	zend_object *rect;
-	NSRect r;
+	double r[4];
 
-	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(rect, appkit_ce_NSRect)
+	ZEND_PARSE_PARAMETERS_START(4, 4)
+		MINDBRIX_PARAM_RECT(r)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!appkit_rect_from(rect, 1, &r) || !mindbrix_finite_rect(1, r)) {
+	if (!mindbrix_finite_each(1, r, 4)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		RAPath *made = [[CALLED alloc] initWithEllipse:r];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RAPath alloc] initWithEllipse:MINDBRIX_RECT(r)], zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, initWithRoundedRectCornerWidthCornerHeight)
 {
-	zend_object *rect;
-	double cornerWidth, cornerHeight;
-	NSRect r;
+	double r[4], cornerWidth, cornerHeight;
 
-	ZEND_PARSE_PARAMETERS_START(3, 3)
-		Z_PARAM_OBJ_OF_CLASS(rect, appkit_ce_NSRect)
+	ZEND_PARSE_PARAMETERS_START(6, 6)
+		MINDBRIX_PARAM_RECT(r)
 		Z_PARAM_DOUBLE(cornerWidth)
 		Z_PARAM_DOUBLE(cornerHeight)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!appkit_rect_from(rect, 1, &r) || !mindbrix_finite_rect(1, r) || !mindbrix_finite(2, cornerWidth) || !mindbrix_finite(3, cornerHeight)) {
+	if (!mindbrix_finite_each(1, r, 4) || !mindbrix_finite(5, cornerWidth) || !mindbrix_finite(6, cornerHeight)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		RAPath *made = [[CALLED alloc] initWithRoundedRect:r cornerWidth:cornerWidth cornerHeight:cornerHeight];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RAPath alloc] initWithRoundedRect:MINDBRIX_RECT(r) cornerWidth:cornerWidth cornerHeight:cornerHeight],
+			zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, moveToY)
@@ -441,9 +375,9 @@ ZEND_METHOD(RAPath, moveToY)
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		[(RAPath *) THIS_ID moveTo:x y:y];
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, lineToY)
@@ -458,147 +392,142 @@ ZEND_METHOD(RAPath, lineToY)
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		[(RAPath *) THIS_ID lineTo:x y:y];
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, quadToY1X2Y2)
 {
-	double x1, y1, x2, y2;
+	double v[4];
 
 	ZEND_PARSE_PARAMETERS_START(4, 4)
-		Z_PARAM_DOUBLE(x1)
-		Z_PARAM_DOUBLE(y1)
-		Z_PARAM_DOUBLE(x2)
-		Z_PARAM_DOUBLE(y2)
+		Z_PARAM_DOUBLE(v[0])
+		Z_PARAM_DOUBLE(v[1])
+		Z_PARAM_DOUBLE(v[2])
+		Z_PARAM_DOUBLE(v[3])
 	ZEND_PARSE_PARAMETERS_END();
-	if (!mindbrix_finite(1, x1) || !mindbrix_finite(2, y1) || !mindbrix_finite(3, x2) || !mindbrix_finite(4, y2)) {
+	if (!mindbrix_finite_each(1, v, 4)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		[(RAPath *) THIS_ID quadTo:x1 y1:y1 x2:x2 y2:y2];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RAPath *) THIS_ID quadTo:v[0] y1:v[1] x2:v[2] y2:v[3]];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, cubicToY1X2Y2X3Y3)
 {
-	double x1, y1, x2, y2, x3, y3;
+	double v[6];
 
 	ZEND_PARSE_PARAMETERS_START(6, 6)
-		Z_PARAM_DOUBLE(x1)
-		Z_PARAM_DOUBLE(y1)
-		Z_PARAM_DOUBLE(x2)
-		Z_PARAM_DOUBLE(y2)
-		Z_PARAM_DOUBLE(x3)
-		Z_PARAM_DOUBLE(y3)
+		Z_PARAM_DOUBLE(v[0])
+		Z_PARAM_DOUBLE(v[1])
+		Z_PARAM_DOUBLE(v[2])
+		Z_PARAM_DOUBLE(v[3])
+		Z_PARAM_DOUBLE(v[4])
+		Z_PARAM_DOUBLE(v[5])
 	ZEND_PARSE_PARAMETERS_END();
-	if (!mindbrix_finite(1, x1) || !mindbrix_finite(2, y1) || !mindbrix_finite(3, x2) || !mindbrix_finite(4, y2)
-		|| !mindbrix_finite(5, x3) || !mindbrix_finite(6, y3)) {
+	if (!mindbrix_finite_each(1, v, 6)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		[(RAPath *) THIS_ID cubicTo:x1 y1:y1 x2:x2 y2:y2 x3:x3 y3:y3];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RAPath *) THIS_ID cubicTo:v[0] y1:v[1] x2:v[2] y2:v[3] x3:v[4] y3:v[5]];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, close)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		[(RAPath *) THIS_ID close];
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, addCGPath)
 {
-	zend_object *path;
+	zend_long address;
 
 	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(path, appkit_ce_CFType)
+		Z_PARAM_LONG(address)
 	ZEND_PARSE_PARAMETERS_END();
-	CGPathRef cg = mindbrix_cgpath_from(path, 1);
+	CGPathRef cg = (CGPathRef) mindbrix_cf_from_address(address, CGPathGetTypeID(), "CGPathRef", 1);
 	if (cg == NULL) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		[(RAPath *) THIS_ID addCGPath:cg];
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, writeToCGPath)
 {
-	zend_object *path;
+	zend_long address;
 
 	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(path, appkit_ce_CFType)
+		Z_PARAM_LONG(address)
 	ZEND_PARSE_PARAMETERS_END();
-	CGPathRef cg = mindbrix_cgpath_from(path, 1);
+	CGPathRef cg = (CGPathRef) mindbrix_cf_from_address(address, CGPathGetTypeID(), "CGMutablePathRef", 1);
 	if (cg == NULL) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		[(RAPath *) THIS_ID writeToCGPath:(CGMutablePathRef) cg];
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, addRect)
 {
-	zend_object *rect;
-	NSRect r;
+	double r[4];
 
-	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(rect, appkit_ce_NSRect)
+	ZEND_PARSE_PARAMETERS_START(4, 4)
+		MINDBRIX_PARAM_RECT(r)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!appkit_rect_from(rect, 1, &r) || !mindbrix_finite_rect(1, r)) {
+	if (!mindbrix_finite_each(1, r, 4)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		[(RAPath *) THIS_ID addRect:r];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RAPath *) THIS_ID addRect:MINDBRIX_RECT(r)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, addEllipse)
 {
-	zend_object *rect;
-	NSRect r;
+	double r[4];
 
-	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(rect, appkit_ce_NSRect)
+	ZEND_PARSE_PARAMETERS_START(4, 4)
+		MINDBRIX_PARAM_RECT(r)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!appkit_rect_from(rect, 1, &r) || !mindbrix_finite_rect(1, r)) {
+	if (!mindbrix_finite_each(1, r, 4)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		[(RAPath *) THIS_ID addEllipse:r];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RAPath *) THIS_ID addEllipse:MINDBRIX_RECT(r)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, addRoundedRectCornerWidthCornerHeight)
 {
-	zend_object *rect;
-	double cornerWidth, cornerHeight;
-	NSRect r;
+	double r[4], cornerWidth, cornerHeight;
 
-	ZEND_PARSE_PARAMETERS_START(3, 3)
-		Z_PARAM_OBJ_OF_CLASS(rect, appkit_ce_NSRect)
+	ZEND_PARSE_PARAMETERS_START(6, 6)
+		MINDBRIX_PARAM_RECT(r)
 		Z_PARAM_DOUBLE(cornerWidth)
 		Z_PARAM_DOUBLE(cornerHeight)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!appkit_rect_from(rect, 1, &r) || !mindbrix_finite_rect(1, r) || !mindbrix_finite(2, cornerWidth) || !mindbrix_finite(3, cornerHeight)) {
+	if (!mindbrix_finite_each(1, r, 4) || !mindbrix_finite(5, cornerWidth) || !mindbrix_finite(6, cornerHeight)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		[(RAPath *) THIS_ID addRoundedRect:r cornerWidth:cornerWidth cornerHeight:cornerHeight];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RAPath *) THIS_ID addRoundedRect:MINDBRIX_RECT(r) cornerWidth:cornerWidth cornerHeight:cornerHeight];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAPath, dashedCopyWithPhaseLengths)
@@ -614,7 +543,7 @@ ZEND_METHOD(RAPath, dashedCopyWithPhaseLengths)
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		NSArray *numbers = mindbrix_number_array(lengths, 2);
 		if (numbers == nil) {
 			RETURN_THROWS();
@@ -625,51 +554,64 @@ ZEND_METHOD(RAPath, dashedCopyWithPhaseLengths)
 				RETURN_THROWS();
 			}
 		}
-		appkit_box_objc(return_value, [(RAPath *) THIS_ID dashedCopyWithPhase:phase lengths:numbers]);
-	APPKIT_END
+		mindbrix_box(return_value, [(RAPath *) THIS_ID dashedCopyWithPhase:phase lengths:numbers], mindbrix_ce_RAPath);
+	MINDBRIX_END
 }
 
 /* ---- RADraw ---------------------------------------------------------------------------- */
+
+ZEND_METHOD(RADraw, __construct)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+}
+
+ZEND_METHOD(RADraw, pointer)
+{
+	mindbrix_pointer(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
+
+ZEND_METHOD(RADraw, fromPointer)
+{
+	mindbrix_from_pointer(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
 
 ZEND_METHOD(RADraw, init)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		RADraw *made = [[CALLED alloc] init];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RADraw alloc] init], zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, initWithPathCtmColor)
 {
-	zend_object *path, *ctm, *color;
-	CGAffineTransform t;
+	zend_object *path, *color;
+	double t[6];
 
-	ZEND_PARSE_PARAMETERS_START(3, 3)
+	ZEND_PARSE_PARAMETERS_START(8, 8)
 		Z_PARAM_OBJ_OF_CLASS(path, mindbrix_ce_RAPath)
-		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
+		MINDBRIX_PARAM_TRANSFORM(t)
 		Z_PARAM_OBJ_OF_CLASS(color, mindbrix_ce_RAPaint)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!mindbrix_transform_from(ctm, 2, &t)) {
+	if (!mindbrix_finite_each(2, t, 6)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		RADraw *made = [[CALLED alloc] initWithPath:(RAPath *) APPKIT_ID(path) ctm:t color:(RAPaint *) APPKIT_ID(color)];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value,
+			[[RADraw alloc] initWithPath:(RAPath *) MINDBRIX_ID(path) ctm:MINDBRIX_TRANSFORM(t) color:(RAPaint *) MINDBRIX_ID(color)],
+			zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, path)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		appkit_box_objc(return_value, [(RADraw *) THIS_ID path]);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box(return_value, [(RADraw *) THIS_ID path], mindbrix_ce_RAPath);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, setPath)
@@ -680,44 +622,43 @@ ZEND_METHOD(RADraw, setPath)
 		Z_PARAM_OBJ_OF_CLASS(path, mindbrix_ce_RAPath)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		[(RADraw *) THIS_ID setPath:(RAPath *) APPKIT_ID(path)];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RADraw *) THIS_ID setPath:(RAPath *) MINDBRIX_ID(path)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, ctm)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		mindbrix_return_transform(return_value, [(RADraw *) THIS_ID ctm]);
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, setCtm)
 {
-	zend_object *ctm;
-	CGAffineTransform t;
+	double t[6];
 
-	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
+	ZEND_PARSE_PARAMETERS_START(6, 6)
+		MINDBRIX_PARAM_TRANSFORM(t)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!mindbrix_transform_from(ctm, 1, &t)) {
+	if (!mindbrix_finite_each(1, t, 6)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		[(RADraw *) THIS_ID setCtm:t];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RADraw *) THIS_ID setCtm:MINDBRIX_TRANSFORM(t)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, color)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		appkit_box_objc(return_value, [(RADraw *) THIS_ID color]);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box(return_value, [(RADraw *) THIS_ID color], mindbrix_ce_RAPaint);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, setColor)
@@ -728,18 +669,18 @@ ZEND_METHOD(RADraw, setColor)
 		Z_PARAM_OBJ_OF_CLASS(color, mindbrix_ce_RAPaint)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		[(RADraw *) THIS_ID setColor:(RAPaint *) APPKIT_ID(color)];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RADraw *) THIS_ID setColor:(RAPaint *) MINDBRIX_ID(color)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, width)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		RETVAL_DOUBLE([(RADraw *) THIS_ID width]);
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, setWidth)
@@ -753,18 +694,18 @@ ZEND_METHOD(RADraw, setWidth)
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		[(RADraw *) THIS_ID setWidth:width];
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, evenOdd)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		RETVAL_BOOL([(RADraw *) THIS_ID evenOdd]);
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, setEvenOdd)
@@ -775,18 +716,18 @@ ZEND_METHOD(RADraw, setEvenOdd)
 		Z_PARAM_BOOL(evenOdd)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		[(RADraw *) THIS_ID setEvenOdd:evenOdd];
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, capStyle)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		appkit_return_enum(return_value, mindbrix_ce_RACapStyle, (zend_long) [(RADraw *) THIS_ID capStyle], false);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_return_enum(return_value, mindbrix_ce_RACapStyle, (zend_long) [(RADraw *) THIS_ID capStyle]);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, setCapStyle)
@@ -797,18 +738,18 @@ ZEND_METHOD(RADraw, setCapStyle)
 		Z_PARAM_OBJ_OF_CLASS(capStyle, mindbrix_ce_RACapStyle)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		[(RADraw *) THIS_ID setCapStyle:(RACapStyle) appkit_enum_value(capStyle, 0)];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RADraw *) THIS_ID setCapStyle:(RACapStyle) mindbrix_enum_value(capStyle)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, joinStyle)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		appkit_return_enum(return_value, mindbrix_ce_RAJoinStyle, (zend_long) [(RADraw *) THIS_ID joinStyle], false);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_return_enum(return_value, mindbrix_ce_RAJoinStyle, (zend_long) [(RADraw *) THIS_ID joinStyle]);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, setJoinStyle)
@@ -819,44 +760,40 @@ ZEND_METHOD(RADraw, setJoinStyle)
 		Z_PARAM_OBJ_OF_CLASS(joinStyle, mindbrix_ce_RAJoinStyle)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		[(RADraw *) THIS_ID setJoinStyle:(RAJoinStyle) appkit_enum_value(joinStyle, 0)];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RADraw *) THIS_ID setJoinStyle:(RAJoinStyle) mindbrix_enum_value(joinStyle)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, clip)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		appkit_return_rect(return_value, [(RADraw *) THIS_ID clip]);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_return_rect(return_value, [(RADraw *) THIS_ID clip]);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, setClip)
 {
-	zend_object *clip;
-	NSRect r;
+	double r[4];
 
-	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(clip, appkit_ce_NSRect)
+	ZEND_PARSE_PARAMETERS_START(4, 4)
+		MINDBRIX_PARAM_RECT(r)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!appkit_rect_from(clip, 1, &r)) {
-		RETURN_THROWS();
-	}
 
-	APPKIT_BEGIN
-		[(RADraw *) THIS_ID setClip:r];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RADraw *) THIS_ID setClip:MINDBRIX_RECT(r)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, clipPath)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		appkit_box_objc(return_value, [(RADraw *) THIS_ID clipPath]);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box(return_value, [(RADraw *) THIS_ID clipPath], mindbrix_ce_RAPath);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, setClipPath)
@@ -867,18 +804,18 @@ ZEND_METHOD(RADraw, setClipPath)
 		Z_PARAM_OBJ_OF_CLASS_OR_NULL(clipPath, mindbrix_ce_RAPath)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		[(RADraw *) THIS_ID setClipPath:clipPath != NULL ? (RAPath *) APPKIT_ID(clipPath) : nil];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RADraw *) THIS_ID setClipPath:clipPath != NULL ? (RAPath *) MINDBRIX_ID(clipPath) : nil];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, clipEvenOdd)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		RETVAL_BOOL([(RADraw *) THIS_ID clipEvenOdd]);
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, setClipEvenOdd)
@@ -889,18 +826,18 @@ ZEND_METHOD(RADraw, setClipEvenOdd)
 		Z_PARAM_BOOL(clipEvenOdd)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		[(RADraw *) THIS_ID setClipEvenOdd:clipEvenOdd];
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, hidden)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		RETVAL_BOOL([(RADraw *) THIS_ID hidden]);
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, setHidden)
@@ -911,18 +848,18 @@ ZEND_METHOD(RADraw, setHidden)
 		Z_PARAM_BOOL(hidden)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		[(RADraw *) THIS_ID setHidden:hidden];
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, blendMode)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		appkit_return_enum(return_value, mindbrix_ce_RABlendMode, (zend_long) [(RADraw *) THIS_ID blendMode], false);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_return_enum(return_value, mindbrix_ce_RABlendMode, (zend_long) [(RADraw *) THIS_ID blendMode]);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RADraw, setBlendMode)
@@ -933,40 +870,53 @@ ZEND_METHOD(RADraw, setBlendMode)
 		Z_PARAM_OBJ_OF_CLASS(blendMode, mindbrix_ce_RABlendMode)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		[(RADraw *) THIS_ID setBlendMode:(RABlendMode) appkit_enum_value(blendMode, 0)];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RADraw *) THIS_ID setBlendMode:(RABlendMode) mindbrix_enum_value(blendMode)];
+	MINDBRIX_END
 }
 
 /* ---- RAScene --------------------------------------------------------------------------- */
+
+ZEND_METHOD(RAScene, __construct)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+}
+
+ZEND_METHOD(RAScene, pointer)
+{
+	mindbrix_pointer(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
+
+ZEND_METHOD(RAScene, fromPointer)
+{
+	mindbrix_from_pointer(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
 
 ZEND_METHOD(RAScene, init)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		RAScene *made = [[CALLED alloc] init];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RAScene alloc] init], zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAScene, bounds)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		appkit_return_rect(return_value, [(RAScene *) THIS_ID bounds]);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_return_rect(return_value, [(RAScene *) THIS_ID bounds]);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAScene, count)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		RETVAL_LONG((zend_long) [(RAScene *) THIS_ID count]);
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAScene, addDraw)
@@ -977,171 +927,190 @@ ZEND_METHOD(RAScene, addDraw)
 		Z_PARAM_OBJ_OF_CLASS(draw, mindbrix_ce_RADraw)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		[(RAScene *) THIS_ID addDraw:(RADraw *) APPKIT_ID(draw)];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RAScene *) THIS_ID addDraw:(RADraw *) MINDBRIX_ID(draw)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAScene, addImageCtm)
 {
-	zend_object *image, *ctm;
-	CGAffineTransform t;
+	zend_object *image;
+	double t[6];
 
-	ZEND_PARSE_PARAMETERS_START(2, 2)
+	ZEND_PARSE_PARAMETERS_START(7, 7)
 		Z_PARAM_OBJ_OF_CLASS(image, mindbrix_ce_RAPaint)
-		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
+		MINDBRIX_PARAM_TRANSFORM(t)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!mindbrix_transform_from(ctm, 2, &t)) {
+	if (!mindbrix_finite_each(2, t, 6)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		[(RAScene *) THIS_ID addImage:(RAPaint *) APPKIT_ID(image) ctm:t];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RAScene *) THIS_ID addImage:(RAPaint *) MINDBRIX_ID(image) ctm:MINDBRIX_TRANSFORM(t)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAScene, addFillCtmColorEvenOddClipClipPathBlendMode)
 {
-	zend_object *path, *ctm, *color, *clip, *clipPath = NULL, *blendMode;
+	zend_object *path, *color, *clipPath = NULL, *blendMode;
+	double t[6], r[4];
 	bool evenOdd;
-	CGAffineTransform t;
-	NSRect r;
 
-	ZEND_PARSE_PARAMETERS_START(7, 7)
+	ZEND_PARSE_PARAMETERS_START(15, 15)
 		Z_PARAM_OBJ_OF_CLASS(path, mindbrix_ce_RAPath)
-		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
+		MINDBRIX_PARAM_TRANSFORM(t)
 		Z_PARAM_OBJ_OF_CLASS(color, mindbrix_ce_RAPaint)
 		Z_PARAM_BOOL(evenOdd)
-		Z_PARAM_OBJ_OF_CLASS(clip, appkit_ce_NSRect)
+		MINDBRIX_PARAM_RECT(r)
 		Z_PARAM_OBJ_OF_CLASS_OR_NULL(clipPath, mindbrix_ce_RAPath)
 		Z_PARAM_OBJ_OF_CLASS(blendMode, mindbrix_ce_RABlendMode)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!mindbrix_transform_from(ctm, 2, &t) || !appkit_rect_from(clip, 5, &r)) {
+	if (!mindbrix_finite_each(2, t, 6)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		[(RAScene *) THIS_ID addFill:(RAPath *) APPKIT_ID(path)
-			ctm:t
-			color:(RAPaint *) APPKIT_ID(color)
+	MINDBRIX_BEGIN
+		[(RAScene *) THIS_ID addFill:(RAPath *) MINDBRIX_ID(path)
+			ctm:MINDBRIX_TRANSFORM(t)
+			color:(RAPaint *) MINDBRIX_ID(color)
 			evenOdd:evenOdd
-			clip:r
-			clipPath:clipPath != NULL ? (RAPath *) APPKIT_ID(clipPath) : nil
-			blendMode:(RABlendMode) appkit_enum_value(blendMode, 0)];
-	APPKIT_END
+			clip:MINDBRIX_RECT(r)
+			clipPath:clipPath != NULL ? (RAPath *) MINDBRIX_ID(clipPath) : nil
+			blendMode:(RABlendMode) mindbrix_enum_value(blendMode)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAScene, addStrokeCtmColorWidthCapStyleJoinStyleClipClipPathBlendMode)
 {
-	zend_object *path, *ctm, *color, *capStyle, *joinStyle, *clip, *clipPath = NULL, *blendMode;
-	double width;
-	CGAffineTransform t;
-	NSRect r;
+	zend_object *path, *color, *capStyle, *joinStyle, *clipPath = NULL, *blendMode;
+	double t[6], r[4], width;
 
-	ZEND_PARSE_PARAMETERS_START(9, 9)
+	ZEND_PARSE_PARAMETERS_START(17, 17)
 		Z_PARAM_OBJ_OF_CLASS(path, mindbrix_ce_RAPath)
-		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
+		MINDBRIX_PARAM_TRANSFORM(t)
 		Z_PARAM_OBJ_OF_CLASS(color, mindbrix_ce_RAPaint)
 		Z_PARAM_DOUBLE(width)
 		Z_PARAM_OBJ_OF_CLASS(capStyle, mindbrix_ce_RACapStyle)
 		Z_PARAM_OBJ_OF_CLASS(joinStyle, mindbrix_ce_RAJoinStyle)
-		Z_PARAM_OBJ_OF_CLASS(clip, appkit_ce_NSRect)
+		MINDBRIX_PARAM_RECT(r)
 		Z_PARAM_OBJ_OF_CLASS_OR_NULL(clipPath, mindbrix_ce_RAPath)
 		Z_PARAM_OBJ_OF_CLASS(blendMode, mindbrix_ce_RABlendMode)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!mindbrix_transform_from(ctm, 2, &t) || !mindbrix_finite(4, width) || !appkit_rect_from(clip, 7, &r)) {
+	if (!mindbrix_finite_each(2, t, 6) || !mindbrix_finite(9, width)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		[(RAScene *) THIS_ID addStroke:(RAPath *) APPKIT_ID(path)
-			ctm:t
-			color:(RAPaint *) APPKIT_ID(color)
+	MINDBRIX_BEGIN
+		[(RAScene *) THIS_ID addStroke:(RAPath *) MINDBRIX_ID(path)
+			ctm:MINDBRIX_TRANSFORM(t)
+			color:(RAPaint *) MINDBRIX_ID(color)
 			width:width
-			capStyle:(RACapStyle) appkit_enum_value(capStyle, 0)
-			joinStyle:(RAJoinStyle) appkit_enum_value(joinStyle, 0)
-			clip:r
-			clipPath:clipPath != NULL ? (RAPath *) APPKIT_ID(clipPath) : nil
-			blendMode:(RABlendMode) appkit_enum_value(blendMode, 0)];
-	APPKIT_END
+			capStyle:(RACapStyle) mindbrix_enum_value(capStyle)
+			joinStyle:(RAJoinStyle) mindbrix_enum_value(joinStyle)
+			clip:MINDBRIX_RECT(r)
+			clipPath:clipPath != NULL ? (RAPath *) MINDBRIX_ID(clipPath) : nil
+			blendMode:(RABlendMode) mindbrix_enum_value(blendMode)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAScene, addTextInRectCtmClip)
 {
-	zend_object *string, *rect, *ctm, *clip;
-	NSRect r, c;
-	CGAffineTransform t;
+	zend_long address;
+	double rect[4], t[6], clip[4];
 
-	ZEND_PARSE_PARAMETERS_START(4, 4)
-		Z_PARAM_OBJ_OF_CLASS(string, appkit_ce_NSAttributedString)
-		Z_PARAM_OBJ_OF_CLASS(rect, appkit_ce_NSRect)
-		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
-		Z_PARAM_OBJ_OF_CLASS(clip, appkit_ce_NSRect)
+	ZEND_PARSE_PARAMETERS_START(15, 15)
+		Z_PARAM_LONG(address)
+		MINDBRIX_PARAM_RECT(rect)
+		MINDBRIX_PARAM_TRANSFORM(t)
+		MINDBRIX_PARAM_RECT(clip)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!appkit_rect_from(rect, 2, &r) || !mindbrix_transform_from(ctm, 3, &t) || !appkit_rect_from(clip, 4, &c)) {
+	if (!mindbrix_finite_each(2, rect, 4) || !mindbrix_finite_each(6, t, 6)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		appkit_return_rect(return_value, [(RAScene *) THIS_ID addText:(NSAttributedString *) APPKIT_ID(string) inRect:r ctm:t clip:c]);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		NSAttributedString *string = mindbrix_objc_from_address(address, [NSAttributedString class], 1);
+		if (string == nil) {
+			RETURN_THROWS();
+		}
+		mindbrix_return_rect(return_value, [(RAScene *) THIS_ID addText:string inRect:MINDBRIX_RECT(rect) ctm:MINDBRIX_TRANSFORM(t) clip:MINDBRIX_RECT(clip)]);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAScene, pdfPageCountFromUrl)
 {
-	zend_object *url;
+	zend_string *url;
 
 	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(url, appkit_ce_NSURL)
+		Z_PARAM_STR(url)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		RETVAL_LONG((zend_long) [CALLED pdfPageCountFromUrl:(NSURL *) APPKIT_ID(url)]);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		NSURL *made = mindbrix_url_from(url, 1);
+		if (made == nil) {
+			RETURN_THROWS();
+		}
+		RETVAL_LONG((zend_long) [RAScene pdfPageCountFromUrl:made]);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAScene, addPdfFromUrlPageIndex)
 {
-	zend_object *url;
+	zend_string *url;
 	zend_long pageIndex;
 
 	ZEND_PARSE_PARAMETERS_START(2, 2)
-		Z_PARAM_OBJ_OF_CLASS(url, appkit_ce_NSURL)
+		Z_PARAM_STR(url)
 		Z_PARAM_LONG(pageIndex)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		mindbrix_return_transform(return_value, [(RAScene *) THIS_ID addPdfFromUrl:(NSURL *) APPKIT_ID(url) pageIndex:(NSInteger) pageIndex]);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		NSURL *made = mindbrix_url_from(url, 1);
+		if (made == nil) {
+			RETURN_THROWS();
+		}
+		mindbrix_return_transform(return_value, [(RAScene *) THIS_ID addPdfFromUrl:made pageIndex:(NSInteger) pageIndex]);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAScene, addSvgFromUrl)
 {
-	zend_object *url;
+	zend_string *url;
 
 	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(url, appkit_ce_NSURL)
+		Z_PARAM_STR(url)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		mindbrix_return_transform(return_value, [(RAScene *) THIS_ID addSvgFromUrl:(NSURL *) APPKIT_ID(url)]);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		NSURL *made = mindbrix_url_from(url, 1);
+		if (made == nil) {
+			RETURN_THROWS();
+		}
+		mindbrix_return_transform(return_value, [(RAScene *) THIS_ID addSvgFromUrl:made]);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RAScene, updateDrawsInRangeUsingBlock)
 {
-	zend_object *range;
+	zend_long location, length;
 	zend_fcall_info fci;
 	zend_fcall_info_cache fcc;
-	NSRange r;
 
-	ZEND_PARSE_PARAMETERS_START(2, 2)
-		Z_PARAM_OBJ_OF_CLASS(range, appkit_ce_NSRange)
+	ZEND_PARSE_PARAMETERS_START(3, 3)
+		Z_PARAM_LONG(location)
+		Z_PARAM_LONG(length)
 		Z_PARAM_FUNC(fci, fcc)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!appkit_range_from(range, 1, &r)) {
+	if (location < 0) {
+		zend_argument_value_error(1, "must not be negative");
 		RETURN_THROWS();
 	}
+	if (length < 0) {
+		zend_argument_value_error(2, "must not be negative");
+		RETURN_THROWS();
+	}
+
+	NSRange r = NSMakeRange((NSUInteger) location, (NSUInteger) length);
 
 	/*
 	 * The block is NS_NOESCAPE: Rasterizer calls it inline, on this thread, before this returns.
@@ -1152,7 +1121,7 @@ ZEND_METHOD(RAScene, updateDrawsInRangeUsingBlock)
 	 */
 	__block bool bailed = false;
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		[(RAScene *) THIS_ID updateDrawsInRange:r usingBlock:^BOOL(NSInteger index, RADraw *draw) {
 			if (bailed || EG(exception) != NULL) {
 				return NO;
@@ -1162,7 +1131,7 @@ ZEND_METHOD(RAScene, updateDrawsInRangeUsingBlock)
 			bool changed = false;
 
 			ZVAL_LONG(&args[0], (zend_long) index);
-			appkit_box_objc(&args[1], draw);
+			mindbrix_box(&args[1], draw, mindbrix_ce_RADraw);
 			ZVAL_UNDEF(&retval);
 
 			zend_fcall_info call = fci;
@@ -1184,7 +1153,7 @@ ZEND_METHOD(RAScene, updateDrawsInRangeUsingBlock)
 			zval_ptr_dtor(&args[1]);
 			return changed ? YES : NO;
 		}];
-	APPKIT_END
+	MINDBRIX_END
 
 	if (bailed) {
 		zend_bailout();
@@ -1193,15 +1162,28 @@ ZEND_METHOD(RAScene, updateDrawsInRangeUsingBlock)
 
 /* ---- RASceneList ----------------------------------------------------------------------- */
 
+ZEND_METHOD(RASceneList, __construct)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+}
+
+ZEND_METHOD(RASceneList, pointer)
+{
+	mindbrix_pointer(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
+
+ZEND_METHOD(RASceneList, fromPointer)
+{
+	mindbrix_from_pointer(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
+
 ZEND_METHOD(RASceneList, init)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		RASceneList *made = [[CALLED alloc] init];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RASceneList alloc] init], zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, initWithScene)
@@ -1212,55 +1194,52 @@ ZEND_METHOD(RASceneList, initWithScene)
 		Z_PARAM_OBJ_OF_CLASS(scene, mindbrix_ce_RAScene)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		RASceneList *made = [[CALLED alloc] initWithScene:(RAScene *) APPKIT_ID(scene)];
-		appkit_box_objc(return_value, made);
-		[made release];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RASceneList alloc] initWithScene:(RAScene *) MINDBRIX_ID(scene)], zend_get_called_scope(execute_data));
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, bounds)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		appkit_return_rect(return_value, [(RASceneList *) THIS_ID bounds]);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_return_rect(return_value, [(RASceneList *) THIS_ID bounds]);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, ctm)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		mindbrix_return_transform(return_value, [(RASceneList *) THIS_ID ctm]);
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, setCtm)
 {
-	zend_object *ctm;
-	CGAffineTransform t;
+	double t[6];
 
-	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
+	ZEND_PARSE_PARAMETERS_START(6, 6)
+		MINDBRIX_PARAM_TRANSFORM(t)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!mindbrix_transform_from(ctm, 1, &t)) {
+	if (!mindbrix_finite_each(1, t, 6)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		[(RASceneList *) THIS_ID setCtm:t];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RASceneList *) THIS_ID setCtm:MINDBRIX_TRANSFORM(t)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, clearColor)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
-		appkit_box_objc(return_value, [(RASceneList *) THIS_ID clearColor]);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		mindbrix_box(return_value, [(RASceneList *) THIS_ID clearColor], mindbrix_ce_RAPaint);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, setClearColor)
@@ -1271,18 +1250,18 @@ ZEND_METHOD(RASceneList, setClearColor)
 		Z_PARAM_OBJ_OF_CLASS(clearColor, mindbrix_ce_RAPaint)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		[(RASceneList *) THIS_ID setClearColor:(RAPaint *) APPKIT_ID(clearColor)];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RASceneList *) THIS_ID setClearColor:(RAPaint *) MINDBRIX_ID(clearColor)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, useClips)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		RETVAL_BOOL([(RASceneList *) THIS_ID useClips]);
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, setUseClips)
@@ -1293,18 +1272,18 @@ ZEND_METHOD(RASceneList, setUseClips)
 		Z_PARAM_BOOL(useClips)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		[(RASceneList *) THIS_ID setUseClips:useClips];
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, useCurves)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		RETVAL_BOOL([(RASceneList *) THIS_ID useCurves]);
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, setUseCurves)
@@ -1315,18 +1294,18 @@ ZEND_METHOD(RASceneList, setUseCurves)
 		Z_PARAM_BOOL(useCurves)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		[(RASceneList *) THIS_ID setUseCurves:useCurves];
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, showOpaques)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		RETVAL_BOOL([(RASceneList *) THIS_ID showOpaques]);
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, setShowOpaques)
@@ -1337,18 +1316,18 @@ ZEND_METHOD(RASceneList, setShowOpaques)
 		Z_PARAM_BOOL(showOpaques)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		[(RASceneList *) THIS_ID setShowOpaques:showOpaques];
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, showOutlines)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		RETVAL_BOOL([(RASceneList *) THIS_ID showOutlines]);
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, setShowOutlines)
@@ -1359,9 +1338,9 @@ ZEND_METHOD(RASceneList, setShowOutlines)
 		Z_PARAM_BOOL(showOutlines)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		[(RASceneList *) THIS_ID setShowOutlines:showOutlines];
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, addList)
@@ -1372,9 +1351,9 @@ ZEND_METHOD(RASceneList, addList)
 		Z_PARAM_OBJ_OF_CLASS(list, mindbrix_ce_RASceneList)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		[(RASceneList *) THIS_ID addList:(RASceneList *) APPKIT_ID(list)];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RASceneList *) THIS_ID addList:(RASceneList *) MINDBRIX_ID(list)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, addScene)
@@ -1385,27 +1364,26 @@ ZEND_METHOD(RASceneList, addScene)
 		Z_PARAM_OBJ_OF_CLASS(scene, mindbrix_ce_RAScene)
 	ZEND_PARSE_PARAMETERS_END();
 
-	APPKIT_BEGIN
-		[(RASceneList *) THIS_ID addScene:(RAScene *) APPKIT_ID(scene)];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RASceneList *) THIS_ID addScene:(RAScene *) MINDBRIX_ID(scene)];
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RASceneList, addSceneCtmClip)
 {
-	zend_object *scene, *ctm, *clip;
-	CGAffineTransform t;
-	NSRect r;
+	zend_object *scene;
+	double t[6], r[4];
 
-	ZEND_PARSE_PARAMETERS_START(3, 3)
+	ZEND_PARSE_PARAMETERS_START(11, 11)
 		Z_PARAM_OBJ_OF_CLASS(scene, mindbrix_ce_RAScene)
-		Z_PARAM_OBJ_OF_CLASS(ctm, appkit_ce_CGAffineTransform)
-		Z_PARAM_OBJ_OF_CLASS(clip, appkit_ce_NSRect)
+		MINDBRIX_PARAM_TRANSFORM(t)
+		MINDBRIX_PARAM_RECT(r)
 	ZEND_PARSE_PARAMETERS_END();
-	if (!mindbrix_transform_from(ctm, 2, &t) || !appkit_rect_from(clip, 3, &r)) {
+	if (!mindbrix_finite_each(2, t, 6)) {
 		RETURN_THROWS();
 	}
 
-	APPKIT_BEGIN
-		[(RASceneList *) THIS_ID addScene:(RAScene *) APPKIT_ID(scene) ctm:t clip:r];
-	APPKIT_END
+	MINDBRIX_BEGIN
+		[(RASceneList *) THIS_ID addScene:(RAScene *) MINDBRIX_ID(scene) ctm:MINDBRIX_TRANSFORM(t) clip:MINDBRIX_RECT(r)];
+	MINDBRIX_END
 }

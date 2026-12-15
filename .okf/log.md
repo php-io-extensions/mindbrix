@@ -1,5 +1,6 @@
 # Log
 
+- 2026-12-13: depends on no extension. Own object model (`src/runtime.m`) and `MindbrixException`; root classes with `pointer()`/`fromPointer()`; Core Graphics structs as their fields, Apple objects as checked int addresses, NSURL as a URL string. Fixed: a URL with no path reached Rasterizer as a NULL path and crashed in strlen. architecture/appkit.md → architecture/object-model.md. ext-appkit is a dev requirement for the tests only.
 - 2026-12-11: requires ext-appkit ^0.11.3 (first with `CGAffineTransform`; appkit has no tag yet, so 0.11.3 is unpublished and carries the class). Design spec removed; AGENTS and source comments point at architecture/safety.md.
 - 2026-12-11: `CGAffineTransform` is appkit's class now; mindbrix's own removed (the two clashed and broke `CGContext::concatCTM()`). Slots found by name at MINIT. Needs an ext-appkit that declares the class.
 - 2026-11-20: synced lib/Rasterizer to mindbrix/Rasterizer `fixes` @ 58ffc36 (NanoSVG clip-cache hashing and parse-depth cap; RasterizerAPI.h unchanged). GeometryWriter curve-subdivision patch re-kept as the only vendored diff; Outliner::Cubic hang still unpatched.

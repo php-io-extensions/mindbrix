@@ -10,7 +10,7 @@ generated: { by: claude-opus/5.5, at: 2026-11-13T00:00:00Z }
 
 # Build, install, test
 
-1. Install ext-appkit into the same PHP first.
+1. Nothing to install first: mindbrix depends on no other extension. The tests join it with ext-appkit by address, so ext-appkit must be in the PHP that runs them.
 2. `./install-macos.sh` → Homebrew `php@8.4` and `php@8.4-zts`; builds in a temp copy, signs ad hoc, writes `30-mindbrix.ini`.
 3. `php --ri mindbrix` → version 0.11.0, Rasterizer `58ffc36`.
 4. `composer install && php -d memory_limit=128M vendor/bin/pest` on both PHPs (41 tests). Gate commits on Pest's exit code.

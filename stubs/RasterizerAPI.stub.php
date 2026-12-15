@@ -2,6 +2,9 @@
 
 /** @generate-class-entries */
 
+/** An NSException Rasterizer or AppKit raised during a call: the message is "name: reason". */
+final class MindbrixException extends RuntimeException {}
+
 /** RACapStyle: kCapButt, kCapSquare, kCapRound. */
 enum RACapStyle: int
 {
@@ -40,10 +43,23 @@ enum RABlendMode: int
 }
 
 /**
+ * A struct crosses as its fields: a CGRect as x, y, width, height, a CGPoint as x, y, a
+ * CGAffineTransform as a, b, c, d, tx, ty. One returned is a list of those floats in that order.
+ * An Apple object another extension holds (a CGColor, a CGImage, a CGPath, an NSAttributedString)
+ * crosses as its address, that extension's pointer().
+ *
  * @not-serializable
  */
-class RAPaint extends NSObject
+class RAPaint
 {
+    private function __construct() {}
+
+    /** The object's address, for handing it to another extension. */
+    public function pointer(): int {}
+
+    /** The RAPaint at $pointer (another extension's pointer()), trusted to be one; 0 is null. */
+    public static function fromPointer(int $pointer): ?static {}
+
     public static function init(): static {}
 
     public static function initWithGrayAlpha(float $gray, float $alpha): static {}
@@ -52,40 +68,51 @@ class RAPaint extends NSObject
 
     public static function initWithRedGreenBlueAlpha(float $red, float $green, float $blue, float $alpha): static {}
 
-    public static function initWithCGColor(CGColor $cgColor): static {}
+    /** $cgColor is a CGColorRef's address; 0 is a ValueError, another CF type a TypeError. */
+    public static function initWithCGColor(int $cgColor): static {}
 
     /**
      * @param array $colors RAPaint objects
      * @param array $locations ints or floats, one per colour
      */
-    public static function initLinearLocationsStartEnd(array $colors, array $locations, NSPoint $start, NSPoint $end): static {}
+    public static function initLinearLocationsStartEnd(array $colors, array $locations, float $startX, float $startY, float $endX, float $endY): static {}
 
     /**
      * @param array $colors RAPaint objects
      * @param array $locations ints or floats, one per colour
      */
-    public static function initRadialLocationsCenterRadius(array $colors, array $locations, NSPoint $center, float $radius): static {}
+    public static function initRadialLocationsCenterRadius(array $colors, array $locations, float $centerX, float $centerY, float $radius): static {}
 
-    public static function initWithCGImage(CGImage $cgImage): static {}
+    /** $cgImage is a CGImageRef's address; 0 is a ValueError, another CF type a TypeError. */
+    public static function initWithCGImage(int $cgImage): static {}
 }
 
 /**
  * @not-serializable
  */
-class RAPath extends NSObject
+class RAPath
 {
+    private function __construct() {}
+
+    /** The object's address, for handing it to another extension. */
+    public function pointer(): int {}
+
+    /** The RAPath at $pointer (another extension's pointer()), trusted to be one; 0 is null. */
+    public static function fromPointer(int $pointer): ?static {}
+
     public static function init(): static {}
 
-    public function bounds(): NSRect {}
+    /** @return array{0: float, 1: float, 2: float, 3: float} x, y, width, height */
+    public function bounds(): array {}
 
-    /** $cgPath is a CGPathRef (CFType::fromPointer() of one); any other CF type is a TypeError. */
-    public static function initWithCGPath(CFType $cgPath): static {}
+    /** $cgPath is a CGPathRef's address; 0 is a ValueError, another CF type a TypeError. */
+    public static function initWithCGPath(int $cgPath): static {}
 
-    public static function initWithRect(NSRect $rect): static {}
+    public static function initWithRect(float $x, float $y, float $width, float $height): static {}
 
-    public static function initWithEllipse(NSRect $rect): static {}
+    public static function initWithEllipse(float $x, float $y, float $width, float $height): static {}
 
-    public static function initWithRoundedRectCornerWidthCornerHeight(NSRect $rect, float $cornerWidth, float $cornerHeight): static {}
+    public static function initWithRoundedRectCornerWidthCornerHeight(float $x, float $y, float $width, float $height, float $cornerWidth, float $cornerHeight): static {}
 
     public function moveToY(float $x, float $y): void {}
 
@@ -97,17 +124,17 @@ class RAPath extends NSObject
 
     public function close(): void {}
 
-    /** $path is a CGPathRef (CFType::fromPointer() of one); any other CF type is a TypeError. */
-    public function addCGPath(CFType $path): void {}
+    /** $path is a CGPathRef's address; 0 is a ValueError, another CF type a TypeError. */
+    public function addCGPath(int $path): void {}
 
-    /** $path is a CGMutablePathRef (CFType::fromPointer() of one); any other CF type is a TypeError. */
-    public function writeToCGPath(CFType $path): void {}
+    /** $path is a CGMutablePathRef's address; 0 is a ValueError, another CF type a TypeError. */
+    public function writeToCGPath(int $path): void {}
 
-    public function addRect(NSRect $rect): void {}
+    public function addRect(float $x, float $y, float $width, float $height): void {}
 
-    public function addEllipse(NSRect $rect): void {}
+    public function addEllipse(float $x, float $y, float $width, float $height): void {}
 
-    public function addRoundedRectCornerWidthCornerHeight(NSRect $rect, float $cornerWidth, float $cornerHeight): void {}
+    public function addRoundedRectCornerWidthCornerHeight(float $x, float $y, float $width, float $height, float $cornerWidth, float $cornerHeight): void {}
 
     /** @param array $lengths ints or floats */
     public function dashedCopyWithPhaseLengths(float $phase, array $lengths): RAPath {}
@@ -119,19 +146,28 @@ class RAPath extends NSObject
  *
  * @not-serializable
  */
-class RADraw extends NSObject
+class RADraw
 {
+    private function __construct() {}
+
+    /** The object's address, for handing it to another extension. */
+    public function pointer(): int {}
+
+    /** The RADraw at $pointer (another extension's pointer()), trusted to be one; 0 is null. */
+    public static function fromPointer(int $pointer): ?static {}
+
     public static function init(): static {}
 
-    public static function initWithPathCtmColor(RAPath $path, CGAffineTransform $ctm, RAPaint $color): static {}
+    public static function initWithPathCtmColor(RAPath $path, float $a, float $b, float $c, float $d, float $tx, float $ty, RAPaint $color): static {}
 
     public function path(): RAPath {}
 
     public function setPath(RAPath $path): void {}
 
-    public function ctm(): CGAffineTransform {}
+    /** @return array{0: float, 1: float, 2: float, 3: float, 4: float, 5: float} a, b, c, d, tx, ty */
+    public function ctm(): array {}
 
-    public function setCtm(CGAffineTransform $ctm): void {}
+    public function setCtm(float $a, float $b, float $c, float $d, float $tx, float $ty): void {}
 
     public function color(): RAPaint {}
 
@@ -154,10 +190,14 @@ class RADraw extends NSObject
 
     public function setJoinStyle(RAJoinStyle $joinStyle): void {}
 
-    /** Empty, null or infinite clips nothing. */
-    public function clip(): NSRect {}
+    /**
+     * Empty, null or infinite clips nothing.
+     *
+     * @return array{0: float, 1: float, 2: float, 3: float} x, y, width, height
+     */
+    public function clip(): array {}
 
-    public function setClip(NSRect $clip): void {}
+    public function setClip(float $x, float $y, float $width, float $height): void {}
 
     public function clipPath(): ?RAPath {}
 
@@ -181,52 +221,112 @@ class RADraw extends NSObject
 /**
  * @not-serializable
  */
-class RAScene extends NSObject
+class RAScene
 {
+    private function __construct() {}
+
+    /** The object's address, for handing it to another extension. */
+    public function pointer(): int {}
+
+    /** The RAScene at $pointer (another extension's pointer()), trusted to be one; 0 is null. */
+    public static function fromPointer(int $pointer): ?static {}
+
     public static function init(): static {}
 
-    public function bounds(): NSRect {}
+    /** @return array{0: float, 1: float, 2: float, 3: float} x, y, width, height */
+    public function bounds(): array {}
 
     public function count(): int {}
 
     public function addDraw(RADraw $draw): void {}
 
-    public function addImageCtm(RAPaint $image, CGAffineTransform $ctm): void {}
+    public function addImageCtm(RAPaint $image, float $a, float $b, float $c, float $d, float $tx, float $ty): void {}
 
-    public function addFillCtmColorEvenOddClipClipPathBlendMode(RAPath $path, CGAffineTransform $ctm, RAPaint $color, bool $evenOdd, NSRect $clip, ?RAPath $clipPath, RABlendMode $blendMode): void {}
+    public function addFillCtmColorEvenOddClipClipPathBlendMode(
+        RAPath $path,
+        float $a, float $b, float $c, float $d, float $tx, float $ty,
+        RAPaint $color,
+        bool $evenOdd,
+        float $clipX, float $clipY, float $clipWidth, float $clipHeight,
+        ?RAPath $clipPath,
+        RABlendMode $blendMode,
+    ): void {}
 
-    public function addStrokeCtmColorWidthCapStyleJoinStyleClipClipPathBlendMode(RAPath $path, CGAffineTransform $ctm, RAPaint $color, float $width, RACapStyle $capStyle, RAJoinStyle $joinStyle, NSRect $clip, ?RAPath $clipPath, RABlendMode $blendMode): void {}
-
-    public function addTextInRectCtmClip(NSAttributedString $string, NSRect $rect, CGAffineTransform $ctm, NSRect $clip): NSRect {}
-
-    public static function pdfPageCountFromUrl(NSURL $url): int {}
-
-    public function addPdfFromUrlPageIndex(NSURL $url, int $pageIndex): CGAffineTransform {}
-
-    public function addSvgFromUrl(NSURL $url): CGAffineTransform {}
+    public function addStrokeCtmColorWidthCapStyleJoinStyleClipClipPathBlendMode(
+        RAPath $path,
+        float $a, float $b, float $c, float $d, float $tx, float $ty,
+        RAPaint $color,
+        float $width,
+        RACapStyle $capStyle,
+        RAJoinStyle $joinStyle,
+        float $clipX, float $clipY, float $clipWidth, float $clipHeight,
+        ?RAPath $clipPath,
+        RABlendMode $blendMode,
+    ): void {}
 
     /**
-     * Calls $block(int $index, RADraw $draw): bool for each draw in range, clamped to count, to read or
-     * edit it; it returns true if it changed the draw. The RADraw is the scene's draw only during that call.
-     * Adding to the scene from the block raises AppKitException (NSInternalInconsistencyException).
+     * $string is an NSAttributedString's address; 0 is a ValueError, another class a TypeError. Core Text
+     * lays it out in the rect; the rect the text took comes back.
+     *
+     * @return array{0: float, 1: float, 2: float, 3: float} x, y, width, height
      */
-    public function updateDrawsInRangeUsingBlock(NSRange $range, callable $block): void {}
+    public function addTextInRectCtmClip(
+        int $string,
+        float $x, float $y, float $width, float $height,
+        float $a, float $b, float $c, float $d, float $tx, float $ty,
+        float $clipX, float $clipY, float $clipWidth, float $clipHeight,
+    ): array {}
+
+    /** $url is a URL string ("file:///…"); one NSURL cannot read is a ValueError. */
+    public static function pdfPageCountFromUrl(string $url): int {}
+
+    /**
+     * $url is a URL string ("file:///…"); one NSURL cannot read is a ValueError.
+     *
+     * @return array{0: float, 1: float, 2: float, 3: float, 4: float, 5: float} a, b, c, d, tx, ty
+     */
+    public function addPdfFromUrlPageIndex(string $url, int $pageIndex): array {}
+
+    /**
+     * $url is a URL string ("file:///…"); one NSURL cannot read is a ValueError.
+     *
+     * @return array{0: float, 1: float, 2: float, 3: float, 4: float, 5: float} a, b, c, d, tx, ty
+     */
+    public function addSvgFromUrl(string $url): array {}
+
+    /**
+     * Calls $block(int $index, RADraw $draw): bool for each draw from $location for $length draws,
+     * clamped to count, to read or edit it; it returns true if it changed the draw. The RADraw is the
+     * scene's draw only during that call. A negative location or length is a ValueError. Adding to
+     * the scene from the block raises MindbrixException (NSInternalInconsistencyException).
+     */
+    public function updateDrawsInRangeUsingBlock(int $location, int $length, callable $block): void {}
 }
 
 /**
  * @not-serializable
  */
-class RASceneList extends NSObject
+class RASceneList
 {
+    private function __construct() {}
+
+    /** The object's address, for handing it to another extension. */
+    public function pointer(): int {}
+
+    /** The RASceneList at $pointer (another extension's pointer()), trusted to be one; 0 is null. */
+    public static function fromPointer(int $pointer): ?static {}
+
     public static function init(): static {}
 
     public static function initWithScene(RAScene $scene): static {}
 
-    public function bounds(): NSRect {}
+    /** @return array{0: float, 1: float, 2: float, 3: float} x, y, width, height */
+    public function bounds(): array {}
 
-    public function ctm(): CGAffineTransform {}
+    /** @return array{0: float, 1: float, 2: float, 3: float, 4: float, 5: float} a, b, c, d, tx, ty */
+    public function ctm(): array {}
 
-    public function setCtm(CGAffineTransform $ctm): void {}
+    public function setCtm(float $a, float $b, float $c, float $d, float $tx, float $ty): void {}
 
     public function clearColor(): RAPaint {}
 
@@ -252,5 +352,9 @@ class RASceneList extends NSObject
 
     public function addScene(RAScene $scene): void {}
 
-    public function addSceneCtmClip(RAScene $scene, CGAffineTransform $ctm, NSRect $clip): void {}
+    public function addSceneCtmClip(
+        RAScene $scene,
+        float $a, float $b, float $c, float $d, float $tx, float $ty,
+        float $clipX, float $clipY, float $clipWidth, float $clipHeight,
+    ): void {}
 }

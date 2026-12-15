@@ -2,7 +2,7 @@
 
 1:1 PHP bindings of [mindbrix/Rasterizer](https://github.com/mindbrix/Rasterizer), a GPU vector renderer for macOS built on Metal. Paths, paints, gradients, images, text, SVG and PDF go into scenes; a `RasterizerView` draws a list of scenes each display frame.
 
-The extension is named `mindbrix` so it is not confused with other rasterizers. Rasterizer is compiled in from `lib/Rasterizer` (commit `58ffc36`, the `fixes` branch, with one local fix for a curve-subdivision hang, offered upstream); nothing needs installing besides ext-appkit, which mindbrix's classes build on.
+The extension is named `mindbrix` so it is not confused with other rasterizers. Rasterizer is compiled in from `lib/Rasterizer` (commit `58ffc36`, the `fixes` branch, with one local fix for a curve-subdivision hang, offered upstream); nothing else needs installing. mindbrix depends on no other extension: it declares only Rasterizer's own classes, takes Core Graphics structs as their fields and Apple objects by address, so it loads beside ext-appkit without either knowing the other.
 
 ## Basic usage
 
@@ -11,41 +11,40 @@ The extension is named `mindbrix` so it is not confused with other rasterizers. 
 
 $scene = RAScene::init();
 $scene->addFillCtmColorEvenOddClipClipPathBlendMode(
-    RAPath::initWithRoundedRectCornerWidthCornerHeight(new NSRect(20, 20, 160, 80), 12, 12),
-    new CGAffineTransform(1, 0, 0, 1, 0, 0),
+    RAPath::initWithRoundedRectCornerWidthCornerHeight(20, 20, 160, 80, 12, 12),
+    1, 0, 0, 1, 0, 0,                // the CGAffineTransform's a, b, c, d, tx, ty
     RAPaint::initLinearLocationsStartEnd(
         [RAPaint::initWithRedGreenBlueAlpha(1, 0.4, 0, 1), RAPaint::initWithRedGreenBlueAlpha(0.6, 0, 1, 1)],
         [0, 1],
-        new NSPoint(20, 0),
-        new NSPoint(180, 0),
+        20, 0,
+        180, 0,
     ),
     false,
-    new NSRect(INF, INF, 0, 0),      // CGRectNull: no clip
+    INF, INF, 0, 0,                  // CGRectNull: no clip
     null,
     RABlendMode::NORMAL,
 );
 
-// The view asks its delegate for a list each frame. It holds the delegate weakly: keep $delegate.
+$list = RASceneList::initWithScene($scene);
+$list->setClearColor(RAPaint::initWithGrayAlpha(1, 1));
+
+// The view asks its delegate for a list each frame and holds the delegate weakly: keep $delegate.
+// Here the delegate is ext-appkit's ObjCDelegate, handed over by address; it answers the list
+// boxed by appkit, and $list keeps the list alive while its address crosses.
 $delegate = new ObjCDelegate('RASceneListDelegate');
 $delegate->on('shouldRedrawAtTime:scale:width:height:', fn () => false);
-$delegate->on('getListAtTime:scale:width:height:', function (float $time, float $scale, float $width, float $height) use ($scene) {
-    $list = RASceneList::initWithScene($scene);
-    $list->setClearColor(RAPaint::initWithGrayAlpha(1, 1));
+$delegate->on('getListAtTime:scale:width:height:', fn () => NSObject::fromPointer($list->pointer()));
 
-    return $list;
-});
-
-$view = RasterizerView::initWithFrame(new NSRect(0, 0, 200, 120));
-$view->setListDelegate($delegate);
-// Put $view in a window's content view like any NSView; it draws while it is in a window.
-echo $view->layer()->className(), "\n";   // RasterizerLayer
+$view = RasterizerView::initWithFrame(0, 0, 200, 120);
+$view->setListDelegate($delegate->pointer());
+// Put the view in a window through ext-appkit, which takes it by address; it draws while in a window.
+echo NSView::fromPointer($view->pointer())->layer()->className(), "\n";   // RasterizerLayer
 ```
 
 ## Requirements
 
 - macOS 14 or later with a Metal GPU. Rasterizer renders only through Metal; there is no Linux build.
 - PHP 8.4 or later, NTS or ZTS.
-- [ext-appkit](https://github.com/php-io-extensions/appkit) 0.11.3 or later, installed first; 0.11.3 is the first with the `CGAffineTransform` class (its Core Graphics drawing bindings). mindbrix compiles against its headers, its classes extend appkit's, and `./configure` stops with a message when the class is missing.
 - Xcode Command Line Tools (clang, the macOS SDK). Homebrew's PHP ships `phpize` and `php-config`. No offline Metal compiler is needed: the shaders are compiled at run time by macOS.
 
 ## Installation
@@ -63,7 +62,7 @@ pie install php-io-extensions/mindbrix
 ./install-macos.sh /path/to/bin/php     # a specific PHP
 ```
 
-It builds in a temporary copy, installs `mindbrix.so` into each PHP's `extension_dir`, signs it ad hoc and enables it with `30-mindbrix.ini`, which loads after `30-appkit.ini`.
+It builds in a temporary copy, installs `mindbrix.so` into each PHP's `extension_dir`, signs it ad hoc and enables it with `30-mindbrix.ini`.
 
 ### Manually (phpize)
 
@@ -111,20 +110,21 @@ Every class, selector and enum in Rasterizer's public headers (`RasterizerAPI.h`
 ### Translations
 
 - **Names.** One method per selector, its keywords joined in camelCase: `addStroke:ctm:color:width:capStyle:joinStyle:clip:clipPath:blendMode:` is `addStrokeCtmColorWidthCapStyleJoinStyleClipClipPathBlendMode()`, `moveTo:y:` is `moveToY()`. `init…` selectors are static and return the class they are called on; `init()` is the plain `-init` each class is made with. Properties are a getter named as the property and a `set…` setter.
-- **Objects.** Every class is an ext-appkit object (`RAScene extends NSObject`, `RasterizerView extends NSView`): one PHP object per native object, retained while PHP holds it, with appkit's `pointer()` and `fromPointer()`.
-- **Values.** `CGRect` is appkit's `NSRect`, `CGPoint` is `NSPoint`, plus appkit's `NSRange`, `NSURL`, `NSAttributedString`, `CGColor`, `CGImage` and `CGAffineTransform` (`$a $b $c $d $tx $ty`). A `CGPathRef` or `CGMutablePathRef` (`RAPath::addCGPath()`, `RAPath::writeToCGPath()`, `RAPath::initWithCGPath()`) is taken as appkit's `CFType` (from `CFType::fromPointer()`) and must be a CGPath. `NSArray<RAPaint *>` is a PHP list of `RAPaint`; `NSArray<NSNumber *>` a list of ints and floats. A draw's `width` is 0 to fill, less than 0 for a device-space width, greater than 0 for a user-space width.
+- **Objects.** Every class is a root class on mindbrix's own object model: one PHP object per native object, retained while PHP holds it, with `pointer()` (its address, for handing it to another extension) and `fromPointer()` (the PHP object of an address, null for 0). `new` is refused; the `init…` methods make them.
+- **Structs as their fields.** A `CGAffineTransform` is six floats in `a, b, c, d, tx, ty` order, a `CGRect` four (`x, y, width, height`), a `CGPoint` two and an `NSRange` two ints. A method answering one answers a list of its fields.
+- **Apple objects by address.** A `CGColorRef`, `CGImageRef`, `CGPathRef`, `CGMutablePathRef` or `NSAttributedString *` is an int address, checked against its CF type ID or Objective-C class: 0 is a `ValueError`, another type a `TypeError`. The caller holds the object while its address crosses. An `NSURL` is a URL string. The list delegate is the address of an object conforming to `RASceneListDelegate`, 0 for none. `NSArray<RAPaint *>` is a PHP list of `RAPaint`; `NSArray<NSNumber *>` a list of ints and floats. A draw's `width` is 0 to fill, less than 0 for a device-space width, greater than 0 for a user-space width.
 - **Enums** are int-backed PHP enums named after the Objective-C enum, cases upper case without the prefix: `kCapRound` is `RACapStyle::ROUND`, `kJoinBevel` is `RAJoinStyle::BEVEL`, `kRABlendColorDodge` is `RABlendMode::COLOR_DODGE`.
-- **Clips.** `CGRectNull`, an empty rect or `CGRectInfinite` clips nothing; `new NSRect(INF, INF, 0, 0)` is `CGRectNull`.
+- **Clips.** `CGRectNull`, an empty rect or `CGRectInfinite` clips nothing; `INF, INF, 0, 0` is `CGRectNull`.
 - **Bounds.** Rasterizer computes a path's bounds when a scene validates it, so `RAPath::bounds()` is an empty box until the path has been added to a scene.
 
 ### Callbacks
 
-- **The list delegate.** `RasterizerView` asks an `RASceneListDelegate` for its list. Implement it with appkit's `new ObjCDelegate('RASceneListDelegate')` and `on()` for `shouldRedrawAtTime:scale:width:height:` (return true to redraw on the next display frame) and `getListAtTime:scale:width:height:` (return an `RASceneList`). The view calls it on the main thread, from its display link while it is in a window, or from `displayIfNeeded()`. It holds the delegate weakly.
-- **The update block.** `RAScene::updateDrawsInRangeUsingBlock()` calls `fn (int $index, RADraw $draw): bool` for each draw in the range, inline. The draw is the scene's own only during that call; return true when you changed it. Adding to the scene from inside raises `AppKitException`. Once the callable throws, the remaining draws are left alone and the exception continues after the call.
+- **The list delegate.** `RasterizerView` asks an `RASceneListDelegate` for its list. `setListDelegate()` takes its address; any Objective-C object conforming to the protocol works, for example ext-appkit's `new ObjCDelegate('RASceneListDelegate')` with `on()` for `shouldRedrawAtTime:scale:width:height:` (return true to redraw on the next display frame) and `getListAtTime:scale:width:height:` (return the list, boxed by appkit with `NSObject::fromPointer($list->pointer())`). The view calls it on the main thread, from its display link while it is in a window, or from `displayIfNeeded()`. It holds the delegate weakly.
+- **The update block.** `RAScene::updateDrawsInRangeUsingBlock()` calls `fn (int $index, RADraw $draw): bool` for each draw in the range, inline. The draw is the scene's own only during that call; return true when you changed it. Adding to the scene from inside raises `MindbrixException`. Once the callable throws, the remaining draws are left alone and the exception continues after the call.
 
 ### Errors
 
-Geometry must be finite: an INF or NaN path coordinate, shape rect, corner size, transform field, stroke width or dash raises `ValueError` (clip rects still take `CGRectNull`). An Objective-C exception Rasterizer raises becomes `AppKitException`. Arguments of the wrong type or with unset properties raise `TypeError` or `ValueError` before Rasterizer is called. `RasterizerView`'s methods are gated to the main thread, as appkit's views are.
+Geometry must be finite: an INF or NaN path coordinate, shape rect, corner size, transform field, stroke width or dash raises `ValueError` (clip rects still take `CGRectNull`). An Objective-C exception Rasterizer raises becomes `MindbrixException`. A URL with no path is a `ValueError`, since Rasterizer opens the URL's path. Arguments of the wrong type or with unset properties raise `TypeError` or `ValueError` before Rasterizer is called. `RasterizerView`'s methods are gated to the main thread, as AppKit views are.
 
 ## Running the test suite
 

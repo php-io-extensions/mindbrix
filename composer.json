@@ -1,7 +1,7 @@
 {
     "name": "php-io-extensions/mindbrix",
     "type": "php-ext",
-    "description": "1:1 PHP bindings of mindbrix/Rasterizer, a Metal vector renderer, as classes named after their Objective-C counterparts on ext-appkit's object model",
+    "description": "1:1 PHP bindings of mindbrix/Rasterizer, a Metal vector renderer, as classes named after their Objective-C counterparts, on the extension's own object model",
     "keywords": [
         "rasterizer",
         "metal",
@@ -18,10 +18,10 @@
         }
     ],
     "require": {
-        "php": ">=8.4",
-        "ext-appkit": "^0.11.3"
+        "php": ">=8.4"
     },
     "require-dev": {
+        "ext-appkit": "^0.11.3",
         "pestphp/pest": "^4.0"
     },
     "config": {

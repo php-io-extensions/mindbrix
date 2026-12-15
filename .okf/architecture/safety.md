@@ -10,11 +10,11 @@ generated: { by: claude-opus/5.5, at: 2026-11-13T02:00:00Z }
 
 # Safety and threads
 
-Refusal rule: appkit's (memory unsafety, uncatchable death, VM corruption, each with a probe). mindbrix keeps one refusal family: non-finite geometry (below).
+Refusal rule: decline only for memory unsafety, uncatchable death or VM corruption, each with a probe. mindbrix keeps one refusal family: non-finite geometry (below).
 
 Rasterizer guards itself:
 - An `RADraw` kept past an update block is detached (`setTarget:nullptr`): it edits its own draw.
-- Adding to a scene during an update raises NSInternalInconsistencyException → `AppKitException`.
+- Adding to a scene during an update raises NSInternalInconsistencyException → `MindbrixException`.
 - Update ranges are clamped; mismatched gradient counts and `<2` dash lengths are ignored.
 - Enum values reach Rasterizer only through PHP enums (no out-of-range blend mode).
 
@@ -25,7 +25,7 @@ The binding:
 
 Threads: `RasterizerView` methods gated to the main thread. Display link and `-display` run on the main thread, so the delegate enters PHP on its own thread. Metal completion handlers run elsewhere and call no PHP.
 
-Files: SVG/PDF loaders read NSURL paths without `open_basedir`, like appkit's other NSURL readers (SECURITY.md).
+Files: SVG/PDF loaders read a URL string's path without `open_basedir` (SECURITY.md). A URL with no path is a ValueError: Rasterizer opens `url.path.UTF8String`, and a nil path crashed in `strlen`.
 
 Crash sweep: before the fix, 425 calls, no crash, 3 hangs, all the one upstream bug below. See [build runbook](/runbooks/build.md).
 

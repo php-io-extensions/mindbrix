@@ -9,22 +9,8 @@ if test "$PHP_MINDBRIX" != "no"; then
     *) AC_MSG_ERROR([mindbrix binds mindbrix/Rasterizer, which renders with Metal: macOS only]) ;;
   esac
 
-  dnl mindbrix's classes are ext-appkit objects: it compiles against appkit's installed headers.
-  if test -n "$PHP_CONFIG"; then
-    mindbrix_appkit_inc="`$PHP_CONFIG --include-dir`/ext/appkit"
-  else
-    mindbrix_appkit_inc="$phpincludedir/ext/appkit"
-  fi
-  if test ! -f "$mindbrix_appkit_inc/php_appkit_api.h"; then
-    AC_MSG_ERROR([mindbrix needs ext-appkit installed first: $mindbrix_appkit_inc/php_appkit_api.h not found])
-  fi
-  dnl CGAffineTransform is appkit's class; an appkit from before it bound Core Graphics drawing has none.
-  if ! grep -q "appkit_ce_CGAffineTransform" "$mindbrix_appkit_inc/src/runtime.h" 2>/dev/null; then
-    AC_MSG_ERROR([mindbrix needs an ext-appkit that declares CGAffineTransform: $mindbrix_appkit_inc/src/runtime.h has no appkit_ce_CGAffineTransform; install a newer ext-appkit])
-  fi
-
-  dnl The binding (Objective-C, manual retain/release, as appkit and avkit).
-  MINDBRIX_SOURCES="src/mindbrix.m src/shaders.m src/RasterizerAPI.m src/RasterizerView.m"
+  dnl The binding (Objective-C, manual retain/release), on its own object model: no other extension's headers.
+  MINDBRIX_SOURCES="src/mindbrix.m src/runtime.m src/shaders.m src/RasterizerAPI.m src/RasterizerView.m"
 
   dnl Rasterizer itself, unchanged from upstream (lib/Rasterizer). Its Objective-C++ is ARC, as upstream builds it.
   MINDBRIX_RA=lib/Rasterizer/Package/Sources
@@ -45,7 +31,7 @@ if test "$PHP_MINDBRIX" != "no"; then
     *) mindbrix_srcdir="$abs_srcdir/$ext_dir/"; mindbrix_bdir="$ext_dir/" ;;
   esac
   mindbrix_ra_inc="-I${mindbrix_srcdir}$MINDBRIX_RA/RasterizerCpp/include -I${mindbrix_srcdir}$MINDBRIX_RA/RasterizerObjC/include -I${mindbrix_srcdir}$MINDBRIX_RA/RasterizerObjC/private"
-  mindbrix_inc="-I. -I${mindbrix_srcdir} -I$mindbrix_appkit_inc $mindbrix_ra_inc"
+  mindbrix_inc="-I. -I${mindbrix_srcdir} $mindbrix_ra_inc"
   if test "$ext_shared" = "yes"; then
     mindbrix_cc="$shared_c_pre $mindbrix_inc $shared_c_meta -DZEND_COMPILE_DL_EXT=1"
     mindbrix_post=$shared_c_post

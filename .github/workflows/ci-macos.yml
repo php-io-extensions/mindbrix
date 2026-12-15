@@ -31,26 +31,26 @@ jobs:
         env:
           phpts: ${{ inputs.ts == 'zts' && 'ts' || 'nts' }}
 
-      - name: Build and install ext-appkit (the .so and the headers mindbrix compiles against)
-        working-directory: appkit
-        run: |
-          phpize
-          ./configure --enable-appkit
-          make -j"$(sysctl -n hw.ncpu)"
-          sudo make install
-
       - name: Build
         run: |
           phpize
           ./configure --enable-mindbrix
           make -j"$(sysctl -n hw.ncpu)"
 
-      # php -n reads no ini, so it looks in its compiled-in extension_dir, not the
-      # pecl dir Homebrew's make install uses: load appkit from its build path.
+      # mindbrix depends on no extension; the tests join it with ext-appkit by address.
+      - name: Build ext-appkit for the tests
+        working-directory: appkit
+        run: |
+          phpize
+          ./configure --enable-appkit
+          make -j"$(sysctl -n hw.ncpu)"
+
+      # php -n reads no ini: mindbrix alone, then beside ext-appkit.
       - name: Load
         run: |
-          php -n -d extension="$PWD/appkit/modules/appkit.so" -d extension="$PWD/modules/mindbrix.so" -r 'exit(extension_loaded("mindbrix") ? 0 : 1);'
-          php -n -d extension="$PWD/appkit/modules/appkit.so" -d extension="$PWD/modules/mindbrix.so" --ri mindbrix
+          php -n -d extension="$PWD/modules/mindbrix.so" -r 'exit(extension_loaded("mindbrix") ? 0 : 1);'
+          php -n -d extension="$PWD/modules/mindbrix.so" --ri mindbrix
+          php -n -d extension="$PWD/appkit/modules/appkit.so" -d extension="$PWD/modules/mindbrix.so" -r 'exit(extension_loaded("mindbrix") && extension_loaded("appkit") ? 0 : 1);'
 
       # ViewTest and NativeRenderTest need a Metal device; the runner's must offer one.
       # Composer sees ext-appkit only when the locally built modules are on the scan path.

@@ -3,52 +3,84 @@
 
 zend_class_entry *mindbrix_ce_RasterizerView;
 
-#define THIS_VIEW ((RasterizerView *) APPKIT_ID(Z_OBJ_P(ZEND_THIS)))
+#define THIS_VIEW ((RasterizerView *) THIS_ID)
 
-void mindbrix_register_RasterizerView(int module_number)
+void mindbrix_register_RasterizerView(void)
 {
-	mindbrix_ce_RasterizerView = register_class_RasterizerView(appkit_ce_NSView);
-	appkit_object_setup(mindbrix_ce_RasterizerView);
-	appkit_map_objc_class("RasterizerView", mindbrix_ce_RasterizerView);
+	mindbrix_ce_RasterizerView = register_class_RasterizerView();
+	mindbrix_object_setup(mindbrix_ce_RasterizerView);
 }
 
 /*
- * RasterizerView is an NSView: like appkit's views, every method is gated to the main thread.
- * The delegate is held weakly by the view; the getter answers it while something else keeps it.
+ * RasterizerView is an NSView: every method that touches the view is gated to the main thread.
+ * The delegate is held weakly by the view; the getter answers its address while something else keeps it.
  */
+
+ZEND_METHOD(RasterizerView, __construct)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+}
+
+ZEND_METHOD(RasterizerView, pointer)
+{
+	mindbrix_pointer(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
+
+ZEND_METHOD(RasterizerView, fromPointer)
+{
+	mindbrix_from_pointer(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
+
+ZEND_METHOD(RasterizerView, initWithFrame)
+{
+	double x, y, width, height;
+
+	ZEND_PARSE_PARAMETERS_START(4, 4)
+		Z_PARAM_DOUBLE(x)
+		Z_PARAM_DOUBLE(y)
+		Z_PARAM_DOUBLE(width)
+		Z_PARAM_DOUBLE(height)
+	ZEND_PARSE_PARAMETERS_END();
+	MINDBRIX_REQUIRE_MAIN_THREAD();
+
+	MINDBRIX_BEGIN
+		mindbrix_box_owned(return_value, [[RasterizerView alloc] initWithFrame:NSMakeRect(x, y, width, height)], zend_get_called_scope(execute_data));
+	MINDBRIX_END
+}
 
 ZEND_METHOD(RasterizerView, listDelegate)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
-	APPKIT_REQUIRE_MAIN_THREAD();
+	MINDBRIX_REQUIRE_MAIN_THREAD();
 
-	APPKIT_BEGIN
-		appkit_box_objc(return_value, (id) THIS_VIEW.listDelegate);
-	APPKIT_END
+	MINDBRIX_BEGIN
+		RETVAL_LONG((zend_long) (uintptr_t) THIS_VIEW.listDelegate);
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RasterizerView, setListDelegate)
 {
-	zend_object *listDelegate = NULL;
+	zend_long address;
 
 	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJ_OF_CLASS_OR_NULL(listDelegate, appkit_ce_NSObject)
+		Z_PARAM_LONG(address)
 	ZEND_PARSE_PARAMETERS_END();
-	APPKIT_REQUIRE_MAIN_THREAD();
+	MINDBRIX_REQUIRE_MAIN_THREAD();
 
-	APPKIT_BEGIN
-		THIS_VIEW.listDelegate = listDelegate != NULL ? (id<RASceneListDelegate>) APPKIT_ID(listDelegate) : nil;
-	APPKIT_END
+	/* The address is trusted to hold an object conforming to RASceneListDelegate; 0 is none. */
+	MINDBRIX_BEGIN
+		THIS_VIEW.listDelegate = (id<RASceneListDelegate>) (uintptr_t) address;
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RasterizerView, useCG)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
-	APPKIT_REQUIRE_MAIN_THREAD();
+	MINDBRIX_REQUIRE_MAIN_THREAD();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		RETVAL_BOOL(THIS_VIEW.useCG);
-	APPKIT_END
+	MINDBRIX_END
 }
 
 ZEND_METHOD(RasterizerView, setUseCG)
@@ -58,9 +90,9 @@ ZEND_METHOD(RasterizerView, setUseCG)
 	ZEND_PARSE_PARAMETERS_START(1, 1)
 		Z_PARAM_BOOL(useCG)
 	ZEND_PARSE_PARAMETERS_END();
-	APPKIT_REQUIRE_MAIN_THREAD();
+	MINDBRIX_REQUIRE_MAIN_THREAD();
 
-	APPKIT_BEGIN
+	MINDBRIX_BEGIN
 		THIS_VIEW.useCG = useCG;
-	APPKIT_END
+	MINDBRIX_END
 }

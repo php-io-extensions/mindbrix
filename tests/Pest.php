@@ -6,32 +6,22 @@ if (! extension_loaded('mindbrix')) {
     throw new RuntimeException('The mindbrix extension is not loaded; run ./install-macos.sh');
 }
 
-function identity(): CGAffineTransform
-{
-    return new CGAffineTransform(1, 0, 0, 1, 0, 0);
-}
+/** CGAffineTransformIdentity as the six floats a transform crosses as. */
+const IDENTITY = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 
 /** CGRectNull: Rasterizer reads a null, empty or infinite clip as no clip. */
-function noClip(): NSRect
-{
-    return new NSRect(INF, INF, 0, 0);
-}
+const NO_CLIP = [INF, INF, 0.0, 0.0];
 
 function red(): RAPaint
 {
     return RAPaint::initWithRedGreenBlueAlpha(1, 0, 0, 1);
 }
 
-function rectArray(NSRect $r): array
-{
-    return [$r->x, $r->y, $r->width, $r->height];
-}
-
 /** A scene holding one fill of $path, so its geometry is validated (Rasterizer computes bounds then). */
 function sceneWithFill(RAPath $path): RAScene
 {
     $scene = RAScene::init();
-    $scene->addFillCtmColorEvenOddClipClipPathBlendMode($path, identity(), red(), false, noClip(), null, RABlendMode::NORMAL);
+    $scene->addFillCtmColorEvenOddClipClipPathBlendMode($path, ...IDENTITY, ...[red(), false], ...[...NO_CLIP, null, RABlendMode::NORMAL]);
 
     return $scene;
 }

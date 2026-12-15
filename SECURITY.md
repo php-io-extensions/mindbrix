@@ -26,18 +26,22 @@ ext-mindbrix should guard against it.
 
 ## Security model
 
-- **Objects.** Every Rasterizer object is an ext-appkit object: retained while PHP holds it,
-  released when PHP lets go, never freed under a live wrapper. An `RADraw` handed to an update block
+- **Objects.** Every Rasterizer object is a mindbrix object: retained while PHP holds it,
+  released when PHP lets go, never freed under a live wrapper.
+- **Addresses.** An Apple object given by address (a `CGColorRef`, `CGImageRef`, `CGPathRef` or
+  `NSAttributedString *`) is checked against its CF type ID or Objective-C class before use, and 0 is
+  refused. The address is trusted to be live: the caller holds the object while it crosses.
+  `fromPointer()` and `setListDelegate()` trust their address to hold the named kind of object. An `RADraw` handed to an update block
   is the scene's draw only during that call; Rasterizer detaches one kept afterwards, so it edits
   its own copy, not freed scene memory.
 - **Exceptions.** An Objective-C exception Rasterizer raises (adding to a scene while its draws are
-  being updated) is caught inside the call and becomes `AppKitException`; none unwinds through PHP.
+  being updated) is caught inside the call and becomes `MindbrixException`; none unwinds through PHP.
 - **Callbacks.** The update block's callable runs inline on the calling thread. The list delegate is
   called from the view's display on the main thread, which is PHP's thread under AppKit. No PHP runs
   on Metal's threads.
 - **Files.** `addSvgFromUrl()`, `addPdfFromUrlPageIndex()` and `pdfPageCountFromUrl()` read the
-  file an `NSURL` names with Rasterizer's own parsers (NanoSVG, and Rasterizer's PDF reader). Like
-  ext-appkit's other NSURL readers, they do not apply PHP's `open_basedir`: do not pass untrusted
+  file a URL string names with Rasterizer's own parsers (NanoSVG, and Rasterizer's PDF reader); a
+  URL with no path is refused. They do not apply PHP's `open_basedir`: do not pass untrusted
   paths in a sandboxed deployment. A crafted SVG or PDF is parsed by vendored C/C++ that has not
   been audited here; the crash sweep (`tools/sweep.php`) feeds it only missing, empty and
   non-document files.

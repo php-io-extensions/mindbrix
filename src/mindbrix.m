@@ -1,16 +1,31 @@
 #include "runtime.h"
 #include "ext/standard/info.h"
 
+ZEND_DECLARE_MODULE_GLOBALS(mindbrix)
+
+static PHP_GINIT_FUNCTION(mindbrix)
+{
+#if defined(COMPILE_DL_MINDBRIX) && defined(ZTS)
+	ZEND_TSRMLS_CACHE_UPDATE();
+#endif
+	zend_hash_init(&mindbrix_globals->boxes, 64, NULL, NULL, 1);
+}
+
+static PHP_GSHUTDOWN_FUNCTION(mindbrix)
+{
+	zend_hash_destroy(&mindbrix_globals->boxes);
+}
+
 PHP_MINIT_FUNCTION(mindbrix)
 {
 	/* Nothing in the binary adopts RASceneListDelegate, so this reference is what puts the
-	 * protocol in the Objective-C runtime for appkit's ObjCDelegate to find by name. */
+	 * protocol in the Objective-C runtime, where a delegate object made elsewhere finds it by name. */
 	(void) @protocol(RASceneListDelegate);
 
-	if (mindbrix_register_RasterizerAPI(module_number) == FAILURE) {
+	if (mindbrix_register_RasterizerAPI() == FAILURE) {
 		return FAILURE;
 	}
-	mindbrix_register_RasterizerView(module_number);
+	mindbrix_register_RasterizerView();
 	return SUCCESS;
 }
 
@@ -31,16 +46,8 @@ PHP_MINFO_FUNCTION(mindbrix)
 	php_info_print_table_end();
 }
 
-/* appkit registers the classes mindbrix's extend; load order follows from this. */
-static const zend_module_dep mindbrix_deps[] = {
-	ZEND_MOD_REQUIRED("appkit")
-	ZEND_MOD_END
-};
-
 zend_module_entry mindbrix_module_entry = {
-	STANDARD_MODULE_HEADER_EX,
-	NULL,
-	mindbrix_deps,
+	STANDARD_MODULE_HEADER,
 	"mindbrix",
 	NULL,
 	PHP_MINIT(mindbrix),
@@ -49,7 +56,11 @@ zend_module_entry mindbrix_module_entry = {
 	NULL,
 	PHP_MINFO(mindbrix),
 	PHP_MINDBRIX_VERSION,
-	STANDARD_MODULE_PROPERTIES
+	PHP_MODULE_GLOBALS(mindbrix),
+	PHP_GINIT(mindbrix),
+	PHP_GSHUTDOWN(mindbrix),
+	NULL,
+	STANDARD_MODULE_PROPERTIES_EX
 };
 
 #ifdef COMPILE_DL_MINDBRIX

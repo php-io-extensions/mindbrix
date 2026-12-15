@@ -1,5 +1,15 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 697029a11898bd23b5911218c7ab05ec78457f29 */
+ * Stub hash: 3e4ac2e81dc492f6dee2ffd3c6a3bd5e370ac2ee */
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RAPaint___construct, 0, 0, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPaint_pointer, 0, 0, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPaint_fromPointer, 0, 1, IS_STATIC, 1)
+	ZEND_ARG_TYPE_INFO(0, pointer, IS_LONG, 0)
+ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPaint_init, 0, 0, IS_STATIC, 0)
 ZEND_END_ARG_INFO()
@@ -24,44 +34,59 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPaint_initWithRedGreenBl
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPaint_initWithCGColor, 0, 1, IS_STATIC, 0)
-	ZEND_ARG_OBJ_INFO(0, cgColor, CGColor, 0)
+	ZEND_ARG_TYPE_INFO(0, cgColor, IS_LONG, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPaint_initLinearLocationsStartEnd, 0, 4, IS_STATIC, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPaint_initLinearLocationsStartEnd, 0, 6, IS_STATIC, 0)
 	ZEND_ARG_TYPE_INFO(0, colors, IS_ARRAY, 0)
 	ZEND_ARG_TYPE_INFO(0, locations, IS_ARRAY, 0)
-	ZEND_ARG_OBJ_INFO(0, start, NSPoint, 0)
-	ZEND_ARG_OBJ_INFO(0, end, NSPoint, 0)
+	ZEND_ARG_TYPE_INFO(0, startX, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, startY, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, endX, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, endY, IS_DOUBLE, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPaint_initRadialLocationsCenterRadius, 0, 4, IS_STATIC, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPaint_initRadialLocationsCenterRadius, 0, 5, IS_STATIC, 0)
 	ZEND_ARG_TYPE_INFO(0, colors, IS_ARRAY, 0)
 	ZEND_ARG_TYPE_INFO(0, locations, IS_ARRAY, 0)
-	ZEND_ARG_OBJ_INFO(0, center, NSPoint, 0)
+	ZEND_ARG_TYPE_INFO(0, centerX, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, centerY, IS_DOUBLE, 0)
 	ZEND_ARG_TYPE_INFO(0, radius, IS_DOUBLE, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPaint_initWithCGImage, 0, 1, IS_STATIC, 0)
-	ZEND_ARG_OBJ_INFO(0, cgImage, CGImage, 0)
+	ZEND_ARG_TYPE_INFO(0, cgImage, IS_LONG, 0)
 ZEND_END_ARG_INFO()
+
+#define arginfo_class_RAPath___construct arginfo_class_RAPaint___construct
+
+#define arginfo_class_RAPath_pointer arginfo_class_RAPaint_pointer
+
+#define arginfo_class_RAPath_fromPointer arginfo_class_RAPaint_fromPointer
 
 #define arginfo_class_RAPath_init arginfo_class_RAPaint_init
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RAPath_bounds, 0, 0, NSRect, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPath_bounds, 0, 0, IS_ARRAY, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPath_initWithCGPath, 0, 1, IS_STATIC, 0)
-	ZEND_ARG_OBJ_INFO(0, cgPath, CFType, 0)
+	ZEND_ARG_TYPE_INFO(0, cgPath, IS_LONG, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPath_initWithRect, 0, 1, IS_STATIC, 0)
-	ZEND_ARG_OBJ_INFO(0, rect, NSRect, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPath_initWithRect, 0, 4, IS_STATIC, 0)
+	ZEND_ARG_TYPE_INFO(0, x, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, y, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, width, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, height, IS_DOUBLE, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_RAPath_initWithEllipse arginfo_class_RAPath_initWithRect
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPath_initWithRoundedRectCornerWidthCornerHeight, 0, 3, IS_STATIC, 0)
-	ZEND_ARG_OBJ_INFO(0, rect, NSRect, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPath_initWithRoundedRectCornerWidthCornerHeight, 0, 6, IS_STATIC, 0)
+	ZEND_ARG_TYPE_INFO(0, x, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, y, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, width, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, height, IS_DOUBLE, 0)
 	ZEND_ARG_TYPE_INFO(0, cornerWidth, IS_DOUBLE, 0)
 	ZEND_ARG_TYPE_INFO(0, cornerHeight, IS_DOUBLE, 0)
 ZEND_END_ARG_INFO()
@@ -93,19 +118,25 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPath_close, 0, 0, IS_VOI
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPath_addCGPath, 0, 1, IS_VOID, 0)
-	ZEND_ARG_OBJ_INFO(0, path, CFType, 0)
+	ZEND_ARG_TYPE_INFO(0, path, IS_LONG, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_RAPath_writeToCGPath arginfo_class_RAPath_addCGPath
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPath_addRect, 0, 1, IS_VOID, 0)
-	ZEND_ARG_OBJ_INFO(0, rect, NSRect, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPath_addRect, 0, 4, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, x, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, y, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, width, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, height, IS_DOUBLE, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_RAPath_addEllipse arginfo_class_RAPath_addRect
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPath_addRoundedRectCornerWidthCornerHeight, 0, 3, IS_VOID, 0)
-	ZEND_ARG_OBJ_INFO(0, rect, NSRect, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAPath_addRoundedRectCornerWidthCornerHeight, 0, 6, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, x, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, y, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, width, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, height, IS_DOUBLE, 0)
 	ZEND_ARG_TYPE_INFO(0, cornerWidth, IS_DOUBLE, 0)
 	ZEND_ARG_TYPE_INFO(0, cornerHeight, IS_DOUBLE, 0)
 ZEND_END_ARG_INFO()
@@ -115,11 +146,22 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RAPath_dashedCopyWithPhaseL
 	ZEND_ARG_TYPE_INFO(0, lengths, IS_ARRAY, 0)
 ZEND_END_ARG_INFO()
 
+#define arginfo_class_RADraw___construct arginfo_class_RAPaint___construct
+
+#define arginfo_class_RADraw_pointer arginfo_class_RAPaint_pointer
+
+#define arginfo_class_RADraw_fromPointer arginfo_class_RAPaint_fromPointer
+
 #define arginfo_class_RADraw_init arginfo_class_RAPaint_init
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RADraw_initWithPathCtmColor, 0, 3, IS_STATIC, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RADraw_initWithPathCtmColor, 0, 8, IS_STATIC, 0)
 	ZEND_ARG_OBJ_INFO(0, path, RAPath, 0)
-	ZEND_ARG_OBJ_INFO(0, ctm, CGAffineTransform, 0)
+	ZEND_ARG_TYPE_INFO(0, a, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, b, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, c, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, d, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, tx, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, ty, IS_DOUBLE, 0)
 	ZEND_ARG_OBJ_INFO(0, color, RAPaint, 0)
 ZEND_END_ARG_INFO()
 
@@ -130,11 +172,15 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RADraw_setPath, 0, 1, IS_V
 	ZEND_ARG_OBJ_INFO(0, path, RAPath, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RADraw_ctm, 0, 0, CGAffineTransform, 0)
-ZEND_END_ARG_INFO()
+#define arginfo_class_RADraw_ctm arginfo_class_RAPath_bounds
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RADraw_setCtm, 0, 1, IS_VOID, 0)
-	ZEND_ARG_OBJ_INFO(0, ctm, CGAffineTransform, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RADraw_setCtm, 0, 6, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, a, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, b, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, c, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, d, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, tx, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, ty, IS_DOUBLE, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RADraw_color, 0, 0, RAPaint, 0)
@@ -174,9 +220,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RADraw_clip arginfo_class_RAPath_bounds
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RADraw_setClip, 0, 1, IS_VOID, 0)
-	ZEND_ARG_OBJ_INFO(0, clip, NSRect, 0)
-ZEND_END_ARG_INFO()
+#define arginfo_class_RADraw_setClip arginfo_class_RAPath_addRect
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RADraw_clipPath, 0, 0, RAPath, 1)
 ZEND_END_ARG_INFO()
@@ -204,68 +248,112 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RADraw_setBlendMode, 0, 1,
 	ZEND_ARG_OBJ_INFO(0, blendMode, RABlendMode, 0)
 ZEND_END_ARG_INFO()
 
+#define arginfo_class_RAScene___construct arginfo_class_RAPaint___construct
+
+#define arginfo_class_RAScene_pointer arginfo_class_RAPaint_pointer
+
+#define arginfo_class_RAScene_fromPointer arginfo_class_RAPaint_fromPointer
+
 #define arginfo_class_RAScene_init arginfo_class_RAPaint_init
 
 #define arginfo_class_RAScene_bounds arginfo_class_RAPath_bounds
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAScene_count, 0, 0, IS_LONG, 0)
-ZEND_END_ARG_INFO()
+#define arginfo_class_RAScene_count arginfo_class_RAPaint_pointer
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAScene_addDraw, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, draw, RADraw, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAScene_addImageCtm, 0, 2, IS_VOID, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAScene_addImageCtm, 0, 7, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, image, RAPaint, 0)
-	ZEND_ARG_OBJ_INFO(0, ctm, CGAffineTransform, 0)
+	ZEND_ARG_TYPE_INFO(0, a, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, b, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, c, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, d, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, tx, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, ty, IS_DOUBLE, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAScene_addFillCtmColorEvenOddClipClipPathBlendMode, 0, 7, IS_VOID, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAScene_addFillCtmColorEvenOddClipClipPathBlendMode, 0, 15, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, path, RAPath, 0)
-	ZEND_ARG_OBJ_INFO(0, ctm, CGAffineTransform, 0)
+	ZEND_ARG_TYPE_INFO(0, a, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, b, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, c, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, d, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, tx, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, ty, IS_DOUBLE, 0)
 	ZEND_ARG_OBJ_INFO(0, color, RAPaint, 0)
 	ZEND_ARG_TYPE_INFO(0, evenOdd, _IS_BOOL, 0)
-	ZEND_ARG_OBJ_INFO(0, clip, NSRect, 0)
+	ZEND_ARG_TYPE_INFO(0, clipX, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, clipY, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, clipWidth, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, clipHeight, IS_DOUBLE, 0)
 	ZEND_ARG_OBJ_INFO(0, clipPath, RAPath, 1)
 	ZEND_ARG_OBJ_INFO(0, blendMode, RABlendMode, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAScene_addStrokeCtmColorWidthCapStyleJoinStyleClipClipPathBlendMode, 0, 9, IS_VOID, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAScene_addStrokeCtmColorWidthCapStyleJoinStyleClipClipPathBlendMode, 0, 17, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, path, RAPath, 0)
-	ZEND_ARG_OBJ_INFO(0, ctm, CGAffineTransform, 0)
+	ZEND_ARG_TYPE_INFO(0, a, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, b, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, c, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, d, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, tx, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, ty, IS_DOUBLE, 0)
 	ZEND_ARG_OBJ_INFO(0, color, RAPaint, 0)
 	ZEND_ARG_TYPE_INFO(0, width, IS_DOUBLE, 0)
 	ZEND_ARG_OBJ_INFO(0, capStyle, RACapStyle, 0)
 	ZEND_ARG_OBJ_INFO(0, joinStyle, RAJoinStyle, 0)
-	ZEND_ARG_OBJ_INFO(0, clip, NSRect, 0)
+	ZEND_ARG_TYPE_INFO(0, clipX, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, clipY, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, clipWidth, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, clipHeight, IS_DOUBLE, 0)
 	ZEND_ARG_OBJ_INFO(0, clipPath, RAPath, 1)
 	ZEND_ARG_OBJ_INFO(0, blendMode, RABlendMode, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RAScene_addTextInRectCtmClip, 0, 4, NSRect, 0)
-	ZEND_ARG_OBJ_INFO(0, string, NSAttributedString, 0)
-	ZEND_ARG_OBJ_INFO(0, rect, NSRect, 0)
-	ZEND_ARG_OBJ_INFO(0, ctm, CGAffineTransform, 0)
-	ZEND_ARG_OBJ_INFO(0, clip, NSRect, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAScene_addTextInRectCtmClip, 0, 15, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO(0, string, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, x, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, y, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, width, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, height, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, a, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, b, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, c, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, d, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, tx, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, ty, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, clipX, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, clipY, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, clipWidth, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, clipHeight, IS_DOUBLE, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAScene_pdfPageCountFromUrl, 0, 1, IS_LONG, 0)
-	ZEND_ARG_OBJ_INFO(0, url, NSURL, 0)
+	ZEND_ARG_TYPE_INFO(0, url, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RAScene_addPdfFromUrlPageIndex, 0, 2, CGAffineTransform, 0)
-	ZEND_ARG_OBJ_INFO(0, url, NSURL, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAScene_addPdfFromUrlPageIndex, 0, 2, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO(0, url, IS_STRING, 0)
 	ZEND_ARG_TYPE_INFO(0, pageIndex, IS_LONG, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RAScene_addSvgFromUrl, 0, 1, CGAffineTransform, 0)
-	ZEND_ARG_OBJ_INFO(0, url, NSURL, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAScene_addSvgFromUrl, 0, 1, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO(0, url, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAScene_updateDrawsInRangeUsingBlock, 0, 2, IS_VOID, 0)
-	ZEND_ARG_OBJ_INFO(0, range, NSRange, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RAScene_updateDrawsInRangeUsingBlock, 0, 3, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, location, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, length, IS_LONG, 0)
 	ZEND_ARG_TYPE_INFO(0, block, IS_CALLABLE, 0)
 ZEND_END_ARG_INFO()
+
+#define arginfo_class_RASceneList___construct arginfo_class_RAPaint___construct
+
+#define arginfo_class_RASceneList_pointer arginfo_class_RAPaint_pointer
+
+#define arginfo_class_RASceneList_fromPointer arginfo_class_RAPaint_fromPointer
 
 #define arginfo_class_RASceneList_init arginfo_class_RAPaint_init
 
@@ -275,7 +363,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RASceneList_bounds arginfo_class_RAPath_bounds
 
-#define arginfo_class_RASceneList_ctm arginfo_class_RADraw_ctm
+#define arginfo_class_RASceneList_ctm arginfo_class_RAPath_bounds
 
 #define arginfo_class_RASceneList_setCtm arginfo_class_RADraw_setCtm
 
@@ -317,12 +405,23 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RASceneList_addScene, 0, 1
 	ZEND_ARG_OBJ_INFO(0, scene, RAScene, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RASceneList_addSceneCtmClip, 0, 3, IS_VOID, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RASceneList_addSceneCtmClip, 0, 11, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, scene, RAScene, 0)
-	ZEND_ARG_OBJ_INFO(0, ctm, CGAffineTransform, 0)
-	ZEND_ARG_OBJ_INFO(0, clip, NSRect, 0)
+	ZEND_ARG_TYPE_INFO(0, a, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, b, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, c, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, d, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, tx, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, ty, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, clipX, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, clipY, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, clipWidth, IS_DOUBLE, 0)
+	ZEND_ARG_TYPE_INFO(0, clipHeight, IS_DOUBLE, 0)
 ZEND_END_ARG_INFO()
 
+ZEND_METHOD(RAPaint, __construct);
+ZEND_METHOD(RAPaint, pointer);
+ZEND_METHOD(RAPaint, fromPointer);
 ZEND_METHOD(RAPaint, init);
 ZEND_METHOD(RAPaint, initWithGrayAlpha);
 ZEND_METHOD(RAPaint, initWithHueSaturationValueAlpha);
@@ -331,6 +430,9 @@ ZEND_METHOD(RAPaint, initWithCGColor);
 ZEND_METHOD(RAPaint, initLinearLocationsStartEnd);
 ZEND_METHOD(RAPaint, initRadialLocationsCenterRadius);
 ZEND_METHOD(RAPaint, initWithCGImage);
+ZEND_METHOD(RAPath, __construct);
+ZEND_METHOD(RAPath, pointer);
+ZEND_METHOD(RAPath, fromPointer);
 ZEND_METHOD(RAPath, init);
 ZEND_METHOD(RAPath, bounds);
 ZEND_METHOD(RAPath, initWithCGPath);
@@ -348,6 +450,9 @@ ZEND_METHOD(RAPath, addRect);
 ZEND_METHOD(RAPath, addEllipse);
 ZEND_METHOD(RAPath, addRoundedRectCornerWidthCornerHeight);
 ZEND_METHOD(RAPath, dashedCopyWithPhaseLengths);
+ZEND_METHOD(RADraw, __construct);
+ZEND_METHOD(RADraw, pointer);
+ZEND_METHOD(RADraw, fromPointer);
 ZEND_METHOD(RADraw, init);
 ZEND_METHOD(RADraw, initWithPathCtmColor);
 ZEND_METHOD(RADraw, path);
@@ -374,6 +479,9 @@ ZEND_METHOD(RADraw, hidden);
 ZEND_METHOD(RADraw, setHidden);
 ZEND_METHOD(RADraw, blendMode);
 ZEND_METHOD(RADraw, setBlendMode);
+ZEND_METHOD(RAScene, __construct);
+ZEND_METHOD(RAScene, pointer);
+ZEND_METHOD(RAScene, fromPointer);
 ZEND_METHOD(RAScene, init);
 ZEND_METHOD(RAScene, bounds);
 ZEND_METHOD(RAScene, count);
@@ -386,6 +494,9 @@ ZEND_METHOD(RAScene, pdfPageCountFromUrl);
 ZEND_METHOD(RAScene, addPdfFromUrlPageIndex);
 ZEND_METHOD(RAScene, addSvgFromUrl);
 ZEND_METHOD(RAScene, updateDrawsInRangeUsingBlock);
+ZEND_METHOD(RASceneList, __construct);
+ZEND_METHOD(RASceneList, pointer);
+ZEND_METHOD(RASceneList, fromPointer);
 ZEND_METHOD(RASceneList, init);
 ZEND_METHOD(RASceneList, initWithScene);
 ZEND_METHOD(RASceneList, bounds);
@@ -406,6 +517,9 @@ ZEND_METHOD(RASceneList, addScene);
 ZEND_METHOD(RASceneList, addSceneCtmClip);
 
 static const zend_function_entry class_RAPaint_methods[] = {
+	ZEND_ME(RAPaint, __construct, arginfo_class_RAPaint___construct, ZEND_ACC_PRIVATE)
+	ZEND_ME(RAPaint, pointer, arginfo_class_RAPaint_pointer, ZEND_ACC_PUBLIC)
+	ZEND_ME(RAPaint, fromPointer, arginfo_class_RAPaint_fromPointer, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(RAPaint, init, arginfo_class_RAPaint_init, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(RAPaint, initWithGrayAlpha, arginfo_class_RAPaint_initWithGrayAlpha, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(RAPaint, initWithHueSaturationValueAlpha, arginfo_class_RAPaint_initWithHueSaturationValueAlpha, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
@@ -418,6 +532,9 @@ static const zend_function_entry class_RAPaint_methods[] = {
 };
 
 static const zend_function_entry class_RAPath_methods[] = {
+	ZEND_ME(RAPath, __construct, arginfo_class_RAPath___construct, ZEND_ACC_PRIVATE)
+	ZEND_ME(RAPath, pointer, arginfo_class_RAPath_pointer, ZEND_ACC_PUBLIC)
+	ZEND_ME(RAPath, fromPointer, arginfo_class_RAPath_fromPointer, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(RAPath, init, arginfo_class_RAPath_init, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(RAPath, bounds, arginfo_class_RAPath_bounds, ZEND_ACC_PUBLIC)
 	ZEND_ME(RAPath, initWithCGPath, arginfo_class_RAPath_initWithCGPath, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
@@ -439,6 +556,9 @@ static const zend_function_entry class_RAPath_methods[] = {
 };
 
 static const zend_function_entry class_RADraw_methods[] = {
+	ZEND_ME(RADraw, __construct, arginfo_class_RADraw___construct, ZEND_ACC_PRIVATE)
+	ZEND_ME(RADraw, pointer, arginfo_class_RADraw_pointer, ZEND_ACC_PUBLIC)
+	ZEND_ME(RADraw, fromPointer, arginfo_class_RADraw_fromPointer, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(RADraw, init, arginfo_class_RADraw_init, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(RADraw, initWithPathCtmColor, arginfo_class_RADraw_initWithPathCtmColor, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(RADraw, path, arginfo_class_RADraw_path, ZEND_ACC_PUBLIC)
@@ -469,6 +589,9 @@ static const zend_function_entry class_RADraw_methods[] = {
 };
 
 static const zend_function_entry class_RAScene_methods[] = {
+	ZEND_ME(RAScene, __construct, arginfo_class_RAScene___construct, ZEND_ACC_PRIVATE)
+	ZEND_ME(RAScene, pointer, arginfo_class_RAScene_pointer, ZEND_ACC_PUBLIC)
+	ZEND_ME(RAScene, fromPointer, arginfo_class_RAScene_fromPointer, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(RAScene, init, arginfo_class_RAScene_init, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(RAScene, bounds, arginfo_class_RAScene_bounds, ZEND_ACC_PUBLIC)
 	ZEND_ME(RAScene, count, arginfo_class_RAScene_count, ZEND_ACC_PUBLIC)
@@ -485,6 +608,9 @@ static const zend_function_entry class_RAScene_methods[] = {
 };
 
 static const zend_function_entry class_RASceneList_methods[] = {
+	ZEND_ME(RASceneList, __construct, arginfo_class_RASceneList___construct, ZEND_ACC_PRIVATE)
+	ZEND_ME(RASceneList, pointer, arginfo_class_RASceneList_pointer, ZEND_ACC_PUBLIC)
+	ZEND_ME(RASceneList, fromPointer, arginfo_class_RASceneList_fromPointer, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(RASceneList, init, arginfo_class_RASceneList_init, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(RASceneList, initWithScene, arginfo_class_RASceneList_initWithScene, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(RASceneList, bounds, arginfo_class_RASceneList_bounds, ZEND_ACC_PUBLIC)
@@ -505,6 +631,16 @@ static const zend_function_entry class_RASceneList_methods[] = {
 	ZEND_ME(RASceneList, addSceneCtmClip, arginfo_class_RASceneList_addSceneCtmClip, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
+
+static zend_class_entry *register_class_MindbrixException(zend_class_entry *class_entry_RuntimeException)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_CLASS_ENTRY(ce, "MindbrixException", NULL);
+	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_RuntimeException, ZEND_ACC_FINAL);
+
+	return class_entry;
+}
 
 static zend_class_entry *register_class_RACapStyle(void)
 {
@@ -615,52 +751,52 @@ static zend_class_entry *register_class_RABlendMode(void)
 	return class_entry;
 }
 
-static zend_class_entry *register_class_RAPaint(zend_class_entry *class_entry_NSObject)
+static zend_class_entry *register_class_RAPaint(void)
 {
 	zend_class_entry ce, *class_entry;
 
 	INIT_CLASS_ENTRY(ce, "RAPaint", class_RAPaint_methods);
-	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_NSObject, ZEND_ACC_NOT_SERIALIZABLE);
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_NOT_SERIALIZABLE);
 
 	return class_entry;
 }
 
-static zend_class_entry *register_class_RAPath(zend_class_entry *class_entry_NSObject)
+static zend_class_entry *register_class_RAPath(void)
 {
 	zend_class_entry ce, *class_entry;
 
 	INIT_CLASS_ENTRY(ce, "RAPath", class_RAPath_methods);
-	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_NSObject, ZEND_ACC_NOT_SERIALIZABLE);
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_NOT_SERIALIZABLE);
 
 	return class_entry;
 }
 
-static zend_class_entry *register_class_RADraw(zend_class_entry *class_entry_NSObject)
+static zend_class_entry *register_class_RADraw(void)
 {
 	zend_class_entry ce, *class_entry;
 
 	INIT_CLASS_ENTRY(ce, "RADraw", class_RADraw_methods);
-	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_NSObject, ZEND_ACC_NOT_SERIALIZABLE);
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_NOT_SERIALIZABLE);
 
 	return class_entry;
 }
 
-static zend_class_entry *register_class_RAScene(zend_class_entry *class_entry_NSObject)
+static zend_class_entry *register_class_RAScene(void)
 {
 	zend_class_entry ce, *class_entry;
 
 	INIT_CLASS_ENTRY(ce, "RAScene", class_RAScene_methods);
-	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_NSObject, ZEND_ACC_NOT_SERIALIZABLE);
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_NOT_SERIALIZABLE);
 
 	return class_entry;
 }
 
-static zend_class_entry *register_class_RASceneList(zend_class_entry *class_entry_NSObject)
+static zend_class_entry *register_class_RASceneList(void)
 {
 	zend_class_entry ce, *class_entry;
 
 	INIT_CLASS_ENTRY(ce, "RASceneList", class_RASceneList_methods);
-	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_NSObject, ZEND_ACC_NOT_SERIALIZABLE);
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_NOT_SERIALIZABLE);
 
 	return class_entry;
 }

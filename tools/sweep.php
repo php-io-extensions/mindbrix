@@ -29,20 +29,29 @@ function numberList(int $v): array
     return [[], [0, 0], [1e-30, 1e-30], [-1, 2], [NAN, INF, 1, 1]][$v];
 }
 
-function rect(int $v): NSRect
-{
-    return [new NSRect(0, 0, 0, 0), new NSRect(-10, -10, -5, -5), new NSRect(0, 0, 1e30, 1e30), new NSRect(INF, INF, 0, 0), new NSRect(NAN, NAN, NAN, NAN)][$v];
-}
+const IDENTITY = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+const NO_CLIP = [INF, INF, 0.0, 0.0];
 
-function transform(int $v): CGAffineTransform
+/** An address argument: a real object of the type the parameter names, 0, and an object of another type. */
+function address(string $name, int $v): int
 {
-    return [new CGAffineTransform(0, 0, 0, 0, 0, 0), new CGAffineTransform(-1, 0, 0, -1, -5, -5), new CGAffineTransform(1e30, 0, 0, 1e30, 0, 0),
-        new CGAffineTransform(INF, 0, 0, INF, INF, INF), new CGAffineTransform(NAN, NAN, NAN, NAN, NAN, NAN)][$v];
+    $other = CFAllocator::getDefault()->pointer();
+    $real = match (true) {
+        str_contains(strtolower($name), 'color') => NSColor::colorWithRedGreenBlueAlpha(0, 0, 1, 1)->CGColor()->pointer(),
+        str_contains(strtolower($name), 'image') => CGImage::create(1, 1, 8, 32, 4, CGColorSpace::createWithName(kCGColorSpaceSRGB), kCGImageAlphaPremultipliedLast,
+            CGDataProvider::createWithCFData(CFData::create(null, "\xff\x00\x00\xff", 4)), null, false, 0)->pointer(),
+        str_contains(strtolower($name), 'path') => CGPath::createMutable()->pointer(),
+        $name === 'string' => NSAttributedString::initWithStringAttributes('Sweep', [])->pointer(),
+        default => 0,
+    };
+    $GLOBALS['keep'][] = $real;
+
+    return [$real, 0, $other, $real, $real][$v];
 }
 
 function busyPath(): RAPath
 {
-    $p = RAPath::initWithRect(new NSRect(1, 1, 20, 20));
+    $p = RAPath::initWithRect(1, 1, 20, 20);
     $p->moveToY(0, 0);
     $p->quadToY1X2Y2(10, 30, 20, 0);
     $p->cubicToY1X2Y2X3Y3(30, 30, 40, -10, 50, 10);
@@ -56,23 +65,12 @@ function fixture(string $class, ?RAScene $scene): object
     $red = RAPaint::initWithRedGreenBlueAlpha(1, 0, 0, 1);
 
     return match ($class) {
-        'CGAffineTransform' => new CGAffineTransform(1, 0, 0, 1, 0, 0),
         'RAPaint' => $red,
         'RAPath' => busyPath(),
-        'RADraw' => RADraw::initWithPathCtmColor(busyPath(), new CGAffineTransform(1, 0, 0, 1, 0, 0), $red),
+        'RADraw' => RADraw::initWithPathCtmColor(busyPath(), ...[...IDENTITY, $red]),
         'RAScene' => $scene,
         'RASceneList' => RASceneList::initWithScene($scene),
-        'RasterizerView' => RasterizerView::initWithFrame(new NSRect(0, 0, 32, 32)),
-        'NSRect' => new NSRect(0, 0, 10, 10),
-        'NSPoint' => new NSPoint(1, 2),
-        'NSRange' => new NSRange(0, 3),
-        'NSURL' => NSURL::fileURLWithPath(__FILE__),
-        'NSAttributedString' => NSAttributedString::initWithStringAttributes('Sweep', []),
-        'CGColor' => NSColor::colorWithRedGreenBlueAlpha(0, 0, 1, 1)->CGColor(),
-        'CGImage' => CGImage::create(1, 1, 8, 32, 4, CGColorSpace::createWithName(kCGColorSpaceSRGB), kCGImageAlphaPremultipliedLast,
-            CGDataProvider::createWithCFData(CFData::create(null, "\xff\x00\x00\xff", 4)), null, false, 0),
-        'CFType' => CFAllocator::getDefault(),
-        'NSObject' => new ObjCDelegate('RASceneListDelegate'),
+        'RasterizerView' => RasterizerView::initWithFrame(0, 0, 32, 32),
         default => throw new LogicException("no fixture for $class"),
     };
 }
@@ -85,17 +83,15 @@ function argument(ReflectionParameter $param, int $v, RAScene $scene): mixed
 
     return match (true) {
         $name === 'float' => floatArg($v),
+        $name === 'int' && in_array($param->getName(), ['cgColor', 'cgImage', 'path', 'cgPath', 'string'], true) => address($param->getName(), $v),
+        $name === 'int' && $param->getName() === 'listDelegate' => [0, $GLOBALS['delegate']->pointer(), 0, $GLOBALS['delegate']->pointer(), 0][$v],
         $name === 'int' => intArg($v),
+        $name === 'string' => ['file://'.__FILE__, 'file:///nonexistent.svg', 'https://example.invalid/x.pdf', 'file:///dev/null', ''][$v],
         $name === 'bool' => (bool) ($v & 1),
         $name === 'array' => in_array($param->getName(), ['colors'], true)
             ? [[], [RAPaint::init()], [RAPaint::init(), RAPaint::init()], array_fill(0, 3, RAPaint::init()), [RAPaint::init(), RAPaint::init()]][$v]
             : numberList($v),
         $name === 'callable' => fn (int $i, RADraw $d) => [false, true, null, true, false][$v] ?? false,
-        $name === 'NSRect' => rect($v),
-        $name === 'CGAffineTransform' => transform($v),
-        $name === 'NSRange' => [new NSRange(0, 0), new NSRange(5, 100), new NSRange(PHP_INT_MAX, 1), new NSRange(0, PHP_INT_MAX), new NSRange(1, 1)][$v],
-        $name === 'NSURL' => [NSURL::fileURLWithPath(__FILE__), NSURL::fileURLWithPath('/nonexistent.svg'), NSURL::URLWithString('https://example.invalid/x.pdf'),
-            NSURL::fileURLWithPath('/dev/null'), NSURL::fileURLWithPath(sys_get_temp_dir())][$v],
         enum_exists($name) => $name::cases()[$v % count($name::cases())],
         $type?->allowsNull() && $v === 4 => null,
         default => fixture($name, $scene),
@@ -107,12 +103,13 @@ function render(RAScene $scene): void
 {
     foreach ([false, true] as $cg) {
         $delegate = new ObjCDelegate('RASceneListDelegate');
-        $delegate->on('getListAtTime:scale:width:height:', fn () => RASceneList::initWithScene($scene));
-        $view = RasterizerView::initWithFrame(new NSRect(0, 0, 32, 32));
+        $delegate->on('getListAtTime:scale:width:height:', fn () => NSObject::fromPointer(RASceneList::initWithScene($scene)->pointer()));
+        $view = RasterizerView::initWithFrame(0, 0, 32, 32);
         $view->setUseCG($cg);
-        $view->setListDelegate($delegate);
-        $view->setNeedsDisplay(true);
-        $view->displayIfNeeded();
+        $view->setListDelegate($delegate->pointer());
+        $ns = NSView::fromPointer($view->pointer());
+        $ns->setNeedsDisplay(true);
+        $ns->displayIfNeeded();
         usleep(50000);
     }
 }
@@ -126,7 +123,8 @@ function one(string $spec): void
     $ref = new ReflectionMethod($class, $name);
 
     $scene = RAScene::init();
-    $scene->addDraw(RADraw::initWithPathCtmColor(busyPath(), new CGAffineTransform(1, 0, 0, 1, 0, 0), RAPaint::initWithGrayAlpha(0, 1)));
+    $scene->addDraw(RADraw::initWithPathCtmColor(busyPath(), ...[...IDENTITY, RAPaint::initWithGrayAlpha(0, 1)]));
+    $GLOBALS['delegate'] = new ObjCDelegate('RASceneListDelegate');
 
     try {
         $args = array_map(fn ($p) => argument($p, $v, $scene), $ref->getParameters());
@@ -136,13 +134,13 @@ function one(string $spec): void
         /* Whatever the call made or changed goes into the scene, then the scene is drawn. */
         foreach ([$receiver, $result] as $made) {
             if ($made instanceof RAPath) {
-                $scene->addFillCtmColorEvenOddClipClipPathBlendMode($made, new CGAffineTransform(1, 0, 0, 1, 0, 0), RAPaint::initWithGrayAlpha(0, 1), false, new NSRect(INF, INF, 0, 0), null, RABlendMode::NORMAL);
-                $scene->addStrokeCtmColorWidthCapStyleJoinStyleClipClipPathBlendMode($made, new CGAffineTransform(1, 0, 0, 1, 0, 0), RAPaint::initWithGrayAlpha(0, 1), 2, RACapStyle::ROUND, RAJoinStyle::MITER, new NSRect(INF, INF, 0, 0), null, RABlendMode::NORMAL);
+                $scene->addFillCtmColorEvenOddClipClipPathBlendMode($made, 1, 0, 0, 1, 0, 0, RAPaint::initWithGrayAlpha(0, 1), false, INF, INF, 0, 0, null, RABlendMode::NORMAL);
+                $scene->addStrokeCtmColorWidthCapStyleJoinStyleClipClipPathBlendMode($made, 1, 0, 0, 1, 0, 0, RAPaint::initWithGrayAlpha(0, 1), 2, RACapStyle::ROUND, RAJoinStyle::MITER, INF, INF, 0, 0, null, RABlendMode::NORMAL);
             } elseif ($made instanceof RADraw) {
                 $scene->addDraw($made);
             } elseif ($made instanceof RAPaint) {
-                $scene->addFillCtmColorEvenOddClipClipPathBlendMode(busyPath(), new CGAffineTransform(1, 0, 0, 1, 0, 0), $made, false, new NSRect(INF, INF, 0, 0), null, RABlendMode::NORMAL);
-                $scene->addImageCtm($made, new CGAffineTransform(1, 0, 0, 1, 0, 0));
+                $scene->addFillCtmColorEvenOddClipClipPathBlendMode(busyPath(), 1, 0, 0, 1, 0, 0, $made, false, INF, INF, 0, 0, null, RABlendMode::NORMAL);
+                $scene->addImageCtm($made, ...IDENTITY);
             }
         }
     } catch (Throwable $e) {
