@@ -39,7 +39,7 @@ void mindbrix_object_setup(zend_class_entry *ce)
 
 	if (!handlers_ready) {
 		memcpy(&mindbrix_handlers, zend_get_std_object_handlers(), sizeof(zend_object_handlers));
-		mindbrix_handlers.offset = XtOffsetOf(mindbrix_object, std);
+		mindbrix_handlers.offset = offsetof(mindbrix_object, std);
 		mindbrix_handlers.free_obj = mindbrix_free_object;
 		mindbrix_handlers.clone_obj = NULL;
 		mindbrix_handlers.compare = zend_objects_not_comparable;

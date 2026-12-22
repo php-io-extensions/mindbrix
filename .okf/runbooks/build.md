@@ -12,8 +12,8 @@ generated: { by: claude-opus/5.5, at: 2026-11-13T00:00:00Z }
 
 1. Nothing to install first: mindbrix depends on no other extension. The tests join it with ext-appkit by address, so ext-appkit must be in the PHP that runs them.
 2. `./install-macos.sh` → Homebrew `php@8.4` and `php@8.4-zts`; builds in a temp copy, signs ad hoc, writes `30-mindbrix.ini`.
-3. `php --ri mindbrix` → version 0.11.0, Rasterizer `58ffc36`.
-4. `composer install && php -d memory_limit=128M vendor/bin/pest` on both PHPs (41 tests). Gate commits on Pest's exit code.
+3. `php --ri mindbrix` → version 0.12.0, Rasterizer `58ffc36`.
+4. `composer install && php -d memory_limit=128M vendor/bin/pest` on both PHPs (Pest 5, ext-appkit 0.12). Gate commits on Pest's exit code.
 
 Nothing is shown on screen: views render off-screen via `displayIfNeeded()`.
 
@@ -23,4 +23,10 @@ Nothing is shown on screen: views render off-screen via `displayIfNeeded()`.
 
 Last sweep (2026-11-13, after the curve-subdivision fix): 425 calls, 0 failures. The run before the fix found 3 hangs, all that bug ([safety](/architecture/safety.md)).
 
-Not run: CI (`.github/workflows/ci.yml`; needs a runner with Metal), PIE install.
+# CI
+
+`.github/workflows/ci.yml`: PHP 8.4, 8.5 and 8.6, NTS and ZTS, on macOS 26. PHP and the ext-appkit bottle come from the Homebrew tap. A push to `main` reuses the default branch's successful run of the same commit; tag pushes start nothing. The Load step proves the module loads and fills a scene with no other extension. The Test step enables the built module from an ini on `PHP_INI_SCAN_DIR`, because the suite starts child PHPs.
+
+# PIE
+
+`pie install php-io-extensions/mindbrix` builds for the PHP whose `bin` is first on `PATH`: PIE runs on it and `configure` takes its `php-config`. `--with-php-config` does not work for shivammathur's `php@8.4-zts` and `php@8.5-zts`, whose `php-config --php-binary` answers `NONE`.

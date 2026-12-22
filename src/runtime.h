@@ -12,6 +12,8 @@
 # include "config.h"
 #endif
 
+#include <stddef.h>
+
 #include "php.h"
 #include "zend_enum.h"
 #include "zend_exceptions.h"
@@ -37,7 +39,7 @@ typedef struct {
 
 static zend_always_inline mindbrix_object *mindbrix_object_from(zend_object *obj)
 {
-	return (mindbrix_object *) ((char *) obj - XtOffsetOf(mindbrix_object, std));
+	return (mindbrix_object *) ((char *) obj - offsetof(mindbrix_object, std));
 }
 
 #define MINDBRIX_ID(zobj) (mindbrix_object_from(zobj)->ptr)

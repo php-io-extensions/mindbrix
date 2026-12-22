@@ -4,7 +4,7 @@
 extern zend_module_entry mindbrix_module_entry;
 #define phpext_mindbrix_ptr &mindbrix_module_entry
 
-#define PHP_MINDBRIX_VERSION "0.11.0"
+#define PHP_MINDBRIX_VERSION "0.12.0"
 
 /* lib/Rasterizer: mindbrix/Rasterizer at this commit (fixes branch, its CHANGELOG's 0.1.0, untagged upstream),
  * plus one local patch: the curve-subdivision fix in Rasterizer.hpp (.okf/architecture/safety.md, "Curve subdivision"). */

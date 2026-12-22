@@ -55,6 +55,12 @@ echo NSView::fromPointer($view->pointer())->layer()->className(), "\n";   // Ras
 pie install php-io-extensions/mindbrix
 ```
 
+PIE installs into the PHP that is first on `PATH`. For another one, such as the thread-safe `php@8.4-zts`, put its `bin` first:
+
+```bash
+PATH="$(brew --prefix php@8.4-zts)/bin:$PATH" pie install php-io-extensions/mindbrix
+```
+
 ### Manually (install script)
 
 ```bash
@@ -82,7 +88,7 @@ php --ri mindbrix
 
 ```
 mindbrix support => enabled
-Version => 0.11.0
+Version => 0.12.0
 mindbrix/Rasterizer => 58ffc36 + curve-subdivision patch
 ```
 
@@ -90,7 +96,7 @@ mindbrix/Rasterizer => 58ffc36 + curve-subdivision patch
 
 `lib/Rasterizer` is not this project's code. It is [mindbrix/Rasterizer](https://github.com/mindbrix/Rasterizer), copied in at commit `58ffc36` of its `fixes` branch and compiled into `mindbrix.so`, so the binding and the library it binds are always one build. This copy differs from upstream in two deliberate ways:
 
-- **One source edit.** Seven lines in `lib/Rasterizer/Package/Sources/RasterizerCpp/include/Rasterizer.hpp` change `GeometryWriter::Cubic` and `GeometryWriter::Quadratic`. Upstream counts curve subdivisions in a float and loops until the count reaches zero; a non-finite count never does, so the process hangs and grows until it is killed. Here such a count becomes 1 and the curve is drawn as one piece. The fix has been offered upstream ([`UPSTREAM-PR.md`](UPSTREAM-PR.md)).
+- **One source edit.** Seven lines in `lib/Rasterizer/Package/Sources/RasterizerCpp/include/Rasterizer.hpp` change `GeometryWriter::Cubic` and `GeometryWriter::Quadratic`. Upstream counts curve subdivisions in a float and loops until the count reaches zero; a non-finite count never does, so the process hangs and grows until it is killed. Here such a count becomes 1 and the curve is drawn as one piece. The fix has been offered upstream.
 - **One call rewritten at compile time.** No file is edited for this. `src/prelude.h` is force-included into `RasterizerLayer.mm` and turns its `newDefaultLibrary` call into `newLibraryWithSource:` over the shader source in `src/shaders.inc`, because PHP has no app bundle holding a compiled Metal library.
 
 ### For agents that sync upstream into this repository
@@ -132,6 +138,8 @@ Geometry must be finite: an INF or NaN path coordinate, shape rect, corner size,
 composer install
 php -d memory_limit=128M vendor/bin/pest
 ```
+
+The suite is Pest 5 and needs ext-appkit 0.12 in the same PHP: the tests join a view and its delegate to AppKit by address. mindbrix itself loads without it.
 
 Nothing appears on screen: views are drawn off-screen. `tests/NativeRenderTest.php` compiles a small program from the extension's own sources to read back the pixels of both render paths (Metal and Core Graphics), which PHP has no API for; it needs clang. `php tools/sweep.php` is the crash sweep: every method with edge-case arguments, each in its own process, followed by a render of what it touched.
 

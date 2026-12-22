@@ -2,42 +2,108 @@ name: CI
 
 on:
   push:
+    branches: ['**']
   pull_request:
   workflow_dispatch:
 
-# Matrix jobs all queue at once; macos-15 siblings waiting for a runner were
-# cancelled after ~15–27 min. Chain them so only one job is queued at a time.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
-  php84-nts:
-    name: PHP 8.4 nts on macos-15
-    uses: ./.github/workflows/ci-macos.yml
-    with:
-      php: '8.4'
-      ts: nts
+  verify:
+    name: Check the development branch result
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    permissions:
+      actions: read
+    outputs:
+      reuse: ${{ steps.lookup.outputs.reuse }}
+    steps:
+      - id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEVELOPMENT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ -z "$DEVELOPMENT_BRANCH" || "$DEVELOPMENT_BRANCH" == main ]]; then
+            echo "No separate development branch. Running the matrix."
+            exit 0
+          fi
 
-  php84-zts:
-    name: PHP 8.4 zts on macos-15
-    needs: php84-nts
-    if: ${{ always() && !cancelled() }}
-    uses: ./.github/workflows/ci-macos.yml
-    with:
-      php: '8.4'
-      ts: zts
+          # Only the latest push run for this exact commit can satisfy main.
+          if url=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f branch="$DEVELOPMENT_BRANCH" -f head_sha="$GITHUB_SHA" -f event=push -f per_page=1 \
+            --jq '.workflow_runs[0] | select(.status == "completed" and .conclusion == "success") | .html_url // empty'); then
+            if [[ -n "$url" ]]; then
+              echo "reuse=true" >> "$GITHUB_OUTPUT"
+              echo "Reusing [successful tests]($url) for [\`$GITHUB_SHA\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA)." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "No successful development run for $GITHUB_SHA. Running the matrix."
+            fi
+          else
+            echo "::warning::Could not verify the development run. Running the matrix."
+          fi
 
-  php85-nts:
-    name: PHP 8.5 nts on macos-15
-    needs: php84-zts
-    if: ${{ always() && !cancelled() }}
-    uses: ./.github/workflows/ci-macos.yml
-    with:
-      php: '8.5'
-      ts: nts
+  build:
+    needs: verify
+    # Branches, pull requests and manual runs skip verification and still run every cell.
+    if: ${{ !cancelled() && needs.verify.outputs.reuse != 'true' }}
+    name: PHP ${{ matrix.php }} ${{ matrix.ts }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [blacksmith-6vcpu-macos-26]
+        php: ['8.4', '8.5', '8.6']
+        ts: [nts, zts]
 
-  php85-zts:
-    name: PHP 8.5 zts on macos-15
-    needs: php85-nts
-    if: ${{ always() && !cancelled() }}
-    uses: ./.github/workflows/ci-macos.yml
-    with:
-      php: '8.5'
-      ts: zts
+    steps:
+      - uses: actions/checkout@v4
+
+      # The suite joins mindbrix with ext-appkit by address: its bottle comes from the tap, read from require-dev.
+      - name: Install the tap's PHP and test dependencies
+        env:
+          SERIES: ${{ matrix.php }}
+          TS: ${{ matrix.ts }}
+        run: |
+          brew update
+          brew tap php-io-extensions/tap
+          brew tap shivammathur/php
+          brew trust --tap php-io-extensions/tap shivammathur/php
+          tap="$(brew --repository php-io-extensions/tap)"
+          formula="$(awk -v series="$SERIES" -v ts="$TS" '$1 == series { print (ts == "zts" ? $3 : $2) }' "$tap/php-series")"
+          brew install --skip-link "$formula"
+          bin="$(brew --prefix "$formula")/bin"
+          "$tap/extensions/test-dependencies.sh" "$bin/php"
+          echo "$bin" >> "$GITHUB_PATH"
+          command -v composer > /dev/null || brew install composer
+
+      - name: Build
+        run: |
+          phpize
+          ./configure --enable-mindbrix --with-php-config="$(command -v php-config)"
+          make -j"$(sysctl -n hw.ncpu)"
+
+      # php -n reads no ini: mindbrix loads and fills a scene alone, with no other extension.
+      - name: Load
+        run: |
+          php -n -d extension="$PWD/modules/mindbrix.so" --ri mindbrix
+          php -n -d extension="$PWD/modules/mindbrix.so" -r '
+            $path = RAPath::initWithRect(0, 0, 10, 10);
+            $scene = RAScene::init();
+            $scene->addFillCtmColorEvenOddClipClipPathBlendMode($path, 1, 0, 0, 1, 0, 0, RAPaint::initWithGrayAlpha(0, 1), false, INF, INF, 0, 0, null, RABlendMode::NORMAL);
+            exit(! extension_loaded("appkit") && $scene->count() === 1 && $path->bounds() == [0, 0, 10, 10] ? 0 : 1);
+          '
+
+      # The suite starts child PHPs, so the built module is enabled from an ini, as an installed one is.
+      # The leading colon keeps PHP's own conf.d, where the tap enabled ext-appkit.
+      - name: Test
+        run: |
+          mkdir -p "$RUNNER_TEMP/php-ini"
+          echo "extension=$PWD/modules/mindbrix.so" > "$RUNNER_TEMP/php-ini/30-mindbrix.ini"
+          export PHP_INI_SCAN_DIR=":$RUNNER_TEMP/php-ini"
+          php "$(command -v composer)" install --no-interaction --no-progress
+          php -d memory_limit=128M vendor/bin/pest --ci

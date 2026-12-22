@@ -10,4 +10,4 @@
 8. **Build.** `./install-macos.sh` into Homebrew `php@8.4` and `php@8.4-zts`. Pest at `-d memory_limit=128M` on both. Tests need `composer install`; they join mindbrix with ext-appkit by address, so ext-appkit is a dev requirement; gate a commit on the suite's exit code.
 9. **No window.** Tests and checks render off-screen; never show a window or take over the screen without asking Angel.
 10. **Durable facts go in `.okf`.** Update the matching concept and append `.okf/log.md`; validate with the OKF validator (`--strict`).
-11. **Version** is `PHP_MINDBRIX_VERSION` in `php_mindbrix.h`: 0.11.0, the framework's line. macOS only.
+11. **Version** is `PHP_MINDBRIX_VERSION` in `php_mindbrix.h`: 0.12.0, the framework's line. macOS only.

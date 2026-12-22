@@ -21,8 +21,8 @@
         "php": ">=8.4"
     },
     "require-dev": {
-        "ext-appkit": "^0.11.3",
-        "pestphp/pest": "^4.0"
+        "ext-appkit": "^0.12.0",
+        "pestphp/pest": "^5.0"
     },
     "config": {
         "allow-plugins": {
@@ -31,7 +31,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "0.11.x-dev"
+            "dev-main": "0.12.x-dev"
         }
     },
     "php-ext": {
