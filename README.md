@@ -88,7 +88,7 @@ php --ri mindbrix
 
 ```
 mindbrix support => enabled
-Version => 0.12.0
+Version => 0.12.1
 mindbrix/Rasterizer => 58ffc36 + curve-subdivision patch
 ```
 
